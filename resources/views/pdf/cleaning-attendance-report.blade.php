@@ -63,7 +63,6 @@
             border: 1px solid #cbd5e1;
             border-radius: 10px;
             padding: 10px;
-            min-height: 76px;
         }
 
         .card-label {
@@ -78,13 +77,6 @@
             margin-top: 8px;
             font-size: 17px;
             font-weight: 700;
-        }
-
-        .card-desc {
-            margin-top: 5px;
-            color: #475569;
-            font-size: 9px;
-            line-height: 1.5;
         }
 
         .section-title {
@@ -219,7 +211,6 @@
                     <div class="card">
                         <div class="card-label">{{ $card['label'] }}</div>
                         <div class="card-value">{{ $card['value'] }}</div>
-                        <div class="card-desc">{{ $card['description'] }}</div>
                     </div>
                 </td>
             @endforeach
@@ -235,7 +226,7 @@
             <tr>
                 <th>Tanggal</th>
                 @foreach ($dailyPointColumns as $column)
-                    <th>{{ $column['label'] }} ({{ $column['schedule_time'] ?? '-' }})</th>
+                    <th>{{ $column['label'] }}</th>
                 @endforeach
             </tr>
         </thead>

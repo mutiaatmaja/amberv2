@@ -57,8 +57,6 @@
                         <p class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">{{ $card['label'] }}
                         </p>
                         <p class="mt-4 text-2xl font-semibold text-slate-900 dark:text-white">{{ $card['value'] }}</p>
-                        <p class="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">{{ $card['description'] }}
-                        </p>
                     </article>
                 @endforeach
             </section>

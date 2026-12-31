@@ -244,22 +244,18 @@ class AttendanceReportController extends Controller
                 [
                     'label' => 'Total Absen',
                     'value' => $logs->count().' kali',
-                    'description' => 'Jumlah absensi accepted pada siklus bulan terpilih.',
                 ],
                 [
                     'label' => 'Tepat Waktu',
                     'value' => $this->countOnTime($logs, $cycles, $schedule, $toleranceMinutes).' kali',
-                    'description' => 'Absensi yang masih dalam toleransi waktu.',
                 ],
                 [
                     'label' => 'Terlambat',
                     'value' => $this->countLate($logs, $cycles, $schedule, $toleranceMinutes).' kali',
-                    'description' => 'Absensi yang melewati batas toleransi.',
                 ],
                 [
                     'label' => 'Hari Aktif',
                     'value' => $cycles->count().' siklus',
-                    'description' => 'Jumlah siklus absensi yang dimulai pada bulan terpilih.',
                 ],
             ],
             'pointRows' => $pointRows,
