@@ -83,7 +83,7 @@ class QrSetManagementController extends Controller
                 'activated_at' => null,
             ]);
 
-            $qrSet->update([
+            QrSet::query()->whereKey($qrSet->getKey())->update([
                 'is_active' => true,
                 'activated_at' => now(),
             ]);

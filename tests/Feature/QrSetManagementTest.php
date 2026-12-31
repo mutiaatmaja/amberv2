@@ -129,6 +129,21 @@ class QrSetManagementTest extends TestCase
         $this->assertNotNull($secondSet->activated_at);
     }
 
+    public function test_activating_an_already_active_qr_set_keeps_it_active(): void
+    {
+        $users = $this->seedUsersWithRoles();
+        $this->actingAs($users['admin'])->post(route('qr-sets.store'));
+        $qrSet = QrSet::query()->sole();
+
+        $this->actingAs($users['admin'])
+            ->post(route('qr-sets.activate', $qrSet))
+            ->assertRedirect(route('qr-sets.index'));
+
+        $qrSet->refresh();
+        $this->assertTrue($qrSet->is_active);
+        $this->assertNotNull($qrSet->activated_at);
+    }
+
     public function test_admin_can_download_qr_set_pdf(): void
     {
         $users = $this->seedUsersWithRoles();
