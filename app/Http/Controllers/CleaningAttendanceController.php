@@ -136,6 +136,15 @@ class CleaningAttendanceController extends Controller
             $reason = 'invalid_or_inactive_qr';
         }
 
+        $radiusRejectionMessage = $status === 'accepted'
+            ? $settings->radiusRejectionMessage($request->validated('latitude'), $request->validated('longitude'))
+            : null;
+
+        if ($radiusRejectionMessage) {
+            $status = 'rejected';
+            $reason = 'outside_radius';
+        }
+
         if ($status !== 'accepted') {
             $this->createAttendanceLog(
                 userId: $user->id,
@@ -150,7 +159,7 @@ class CleaningAttendanceController extends Controller
                 windowGroup: $this->pointWindowGroup($normalizedPointType),
             );
 
-            return $this->redirectWithMessage($token, $normalizedPointType, $status, $reason);
+            return $this->redirectWithMessage($token, $normalizedPointType, $status, $reason, $radiusRejectionMessage);
         }
 
         if (! $schedule) {
@@ -613,13 +622,13 @@ class CleaningAttendanceController extends Controller
         ]);
     }
 
-    private function redirectWithMessage(string $token, string $pointType, string $status, ?string $reason): RedirectResponse
+    private function redirectWithMessage(string $token, string $pointType, string $status, ?string $reason, ?string $message = null): RedirectResponse
     {
         return redirect()
             ->route('cleaning-attendance.scan', ['token' => $token, 'pointType' => $pointType])
             ->with('toast', [
                 'type' => $status === 'accepted' ? 'success' : 'error',
-                'message' => $this->toastMessage($status, $pointType, $reason),
+                'message' => $message ?? $this->toastMessage($status, $pointType, $reason),
             ]);
     }
 

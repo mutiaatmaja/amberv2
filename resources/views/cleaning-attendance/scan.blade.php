@@ -72,6 +72,12 @@
                     {{ $settings->require_gps ? 'Mendeteksi lokasi GPS...' : 'GPS bersifat opsional sesuai pengaturan admin.' }}
                 </p>
 
+                @if ($settings->limit_gps_radius)
+                    <p class="text-center text-xs text-slate-500">
+                        Absen hanya diterima dalam radius {{ $settings->gps_radius_meters }} m dari lokasi kerja.
+                    </p>
+                @endif
+
                 @if ($errors->any())
                     <div class="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
                         {{ $errors->first() }}

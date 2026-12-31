@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\QrSet;
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\Output\QRGdImagePNG;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -116,7 +120,7 @@ class QrSetManagementController extends Controller
                     'label' => $this->pointLabel($point->point_type),
                     'token' => $point->token,
                     'scan_url' => $scanUrl,
-                    'image_url' => 'https://quickchart.io/qr?size=520&margin=1&text='.urlencode($scanUrl),
+                    'image_url' => $this->qrImageDataUri($scanUrl),
                 ];
             })
             ->values();
@@ -144,6 +148,19 @@ class QrSetManagementController extends Controller
     private function generateSetCode(): string
     {
         return 'QR-'.now()->format('Ymd-His').'-'.Str::upper(Str::random(4));
+    }
+
+    /**
+     * Gambar QR dibuat di server agar token absen tidak terkirim ke layanan luar.
+     */
+    private function qrImageDataUri(string $content): string
+    {
+        return (new QRCode(new QROptions([
+            'outputInterface' => QRGdImagePNG::class,
+            'outputBase64' => true,
+            'eccLevel' => EccLevel::M,
+            'scale' => 10,
+        ])))->render($content);
     }
 
     private function buildScanUrl(string $token, string $pointType): string

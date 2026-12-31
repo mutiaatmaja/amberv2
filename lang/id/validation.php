@@ -168,7 +168,9 @@ return [
         'early_tolerance_minutes' => 'toleransi awal',
         'email' => 'email',
         'late_tolerance_minutes' => 'toleransi terlambat',
+        'gps_radius_meters' => 'radius GPS',
         'latitude' => 'lokasi GPS (latitude)',
+        'limit_gps_radius' => 'batasi radius GPS',
         'longitude' => 'lokasi GPS (longitude)',
         'month' => 'bulan',
         'name' => 'nama',
@@ -187,5 +189,7 @@ return [
         'standby_3_time' => 'jam standby 3',
         'status' => 'status',
         'user_id' => 'petugas',
+        'work_latitude' => 'latitude lokasi kerja',
+        'work_longitude' => 'longitude lokasi kerja',
     ],
 ];

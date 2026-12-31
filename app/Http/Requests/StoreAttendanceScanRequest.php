@@ -17,7 +17,8 @@ class StoreAttendanceScanRequest extends FormRequest
      */
     public function rules(): array
     {
-        $requireGps = AppSetting::current()->require_gps;
+        $settings = AppSetting::current();
+        $requireGps = $settings->require_gps || $settings->limit_gps_radius;
 
         return [
             'latitude' => [$requireGps ? 'required' : 'nullable', 'numeric', 'between:-90,90'],

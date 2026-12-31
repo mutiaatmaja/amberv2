@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Models\QrSet;
 use App\Models\Role;
 use App\Models\User;
+use chillerlan\QRCode\QRCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\LaravelPdf\Facades\Pdf;
+use Spatie\LaravelPdf\PdfBuilder;
 use Tests\TestCase;
 
 class QrSetManagementTest extends TestCase
@@ -133,5 +136,28 @@ class QrSetManagementTest extends TestCase
         if ($response->getStatusCode() === 302) {
             $response->assertSessionHas('toast.message', 'PDF belum bisa dibuat. Konfigurasi driver PDF belum lengkap.');
         }
+    }
+
+    public function test_printed_qr_images_are_generated_locally_and_contain_scan_url(): void
+    {
+        Pdf::fake();
+        config(['app.url' => 'https://amber.test']);
+        $users = $this->seedUsersWithRoles();
+        $this->actingAs($users['admin'])->post(route('qr-sets.store'));
+
+        $this->actingAs($users['admin'])->get(route('qr-sets.download', QrSet::query()->sole()))->assertOk();
+
+        Pdf::assertRespondedWithPdf(function (PdfBuilder $pdf): bool {
+            $points = $pdf->viewData['points'];
+            $this->assertCount(13, $points);
+
+            foreach ($points as $point) {
+                $this->assertStringStartsWith('data:image/png;base64,', $point['image_url']);
+                $image = base64_decode(substr($point['image_url'], strlen('data:image/png;base64,')));
+                $this->assertSame($point['scan_url'], (string) (new QRCode)->readFromBlob($image));
+            }
+
+            return true;
+        });
     }
 }
