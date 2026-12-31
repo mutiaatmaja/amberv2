@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
+use App\Models\AttendanceCycle;
 use App\Models\AttendanceLog;
 use App\Models\CleaningSchedule;
 use App\Models\QrSet;
@@ -77,13 +78,7 @@ class DashboardController extends Controller
         $schedule = $user->schedule;
         $settings = AppSetting::current();
 
-        $todayAcceptedLogs = AttendanceLog::query()
-            ->with('attendanceCycle')
-            ->where('user_id', $user->id)
-            ->whereDate('scanned_at', today())
-            ->where('status', 'accepted')
-            ->get()
-            ->keyBy('point_type');
+        $todayAcceptedLogs = $this->currentShiftLogs($user);
 
         $recentAcceptedLogs = AttendanceLog::query()
             ->with('attendanceCycle')
@@ -152,7 +147,7 @@ class DashboardController extends Controller
                 [
                     'label' => 'Hari Aktif',
                     'value' => $recentAcceptedLogs
-                        ->groupBy(fn (AttendanceLog $log) => $log->scanned_at->toDateString())
+                        ->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString())
                         ->count().' hari',
                     'description' => 'Jumlah hari berbeda dengan catatan absensi.',
                 ],
@@ -172,14 +167,7 @@ class DashboardController extends Controller
         $schedule = $user->cleaningSchedule;
         $settings = AppSetting::current();
 
-        $todayAcceptedLogs = AttendanceLog::query()
-            ->with('attendanceCycle')
-            ->where('user_id', $user->id)
-            ->whereDate('scanned_at', today())
-            ->where('status', 'accepted')
-            ->whereIn('point_type', self::CLEANING_POINT_TYPES)
-            ->get()
-            ->keyBy('point_type');
+        $todayAcceptedLogs = $this->currentShiftLogs($user);
 
         $recentAcceptedLogs = AttendanceLog::query()
             ->with('attendanceCycle')
@@ -250,7 +238,7 @@ class DashboardController extends Controller
                 [
                     'label' => 'Hari Aktif',
                     'value' => $recentAcceptedLogs
-                        ->groupBy(fn (AttendanceLog $log) => $log->scanned_at->toDateString())
+                        ->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString())
                         ->count().' hari',
                     'description' => 'Jumlah hari berbeda dengan catatan absensi.',
                 ],
@@ -262,11 +250,46 @@ class DashboardController extends Controller
     }
 
     /**
+     * Absensi pada shift yang sedang berjalan. Shift malam tetap ditampilkan
+     * utuh setelah tengah malam sampai siklusnya ditutup.
+     *
+     * @return Collection<string, AttendanceLog>
+     */
+    private function currentShiftLogs(User $user): Collection
+    {
+        AttendanceCycle::expireOpenCycles($user->id);
+
+        $cycle = AttendanceCycle::query()
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query->open()->orWhereDate('cycle_date', today()))
+            ->latest('started_at')
+            ->first();
+
+        if (! $cycle) {
+            return collect();
+        }
+
+        return $cycle->attendanceLogs()
+            ->with('attendanceCycle')
+            ->where('status', 'accepted')
+            ->get()
+            ->keyBy('point_type');
+    }
+
+    /**
+     * Tanggal shift dimulai, bukan tanggal scan.
+     */
+    private function shiftDate(AttendanceLog $log): Carbon
+    {
+        return ($log->attendanceCycle?->cycle_date ?? $log->scanned_at)->copy();
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private function buildDailyRecapRows(Collection $logs, ?Schedule $schedule, int $toleranceMinutes): array
     {
-        $logsByDate = $logs->groupBy(fn (AttendanceLog $log) => $log->scanned_at->toDateString());
+        $logsByDate = $logs->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString());
 
         return collect(range(29, 0))
             ->map(function (int $offset) use ($logsByDate, $schedule, $toleranceMinutes): array {
@@ -301,8 +324,8 @@ class DashboardController extends Controller
             ];
         }
 
-        $logsByMonth = $logs->groupBy(fn (AttendanceLog $log) => $log->scanned_at->format('Y-m'));
-        $startMonth = Carbon::parse($logs->first()->scanned_at)->startOfMonth();
+        $logsByMonth = $logs->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->format('Y-m'));
+        $startMonth = $this->shiftDate($logs->first())->startOfMonth();
         $endMonth = now()->startOfMonth();
 
         return collect(range(0, $startMonth->diffInMonths($endMonth)))
@@ -315,7 +338,7 @@ class DashboardController extends Controller
                     'total' => $logsForMonth->count(),
                     'on_time' => $this->countOnTime($logsForMonth, $schedule, $toleranceMinutes),
                     'late' => $this->countLate($logsForMonth, $schedule, $toleranceMinutes),
-                    'active_days' => $logsForMonth->groupBy(fn (AttendanceLog $log) => $log->scanned_at->toDateString())->count(),
+                    'active_days' => $logsForMonth->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString())->count(),
                 ];
             })
             ->all();
@@ -388,7 +411,7 @@ class DashboardController extends Controller
      */
     private function buildDailyRecapRowsCleaning(Collection $logs, ?CleaningSchedule $schedule, int $toleranceMinutes): array
     {
-        $logsByDate = $logs->groupBy(fn (AttendanceLog $log) => $log->scanned_at->toDateString());
+        $logsByDate = $logs->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString());
 
         return collect(range(29, 0))
             ->map(function (int $offset) use ($logsByDate, $schedule, $toleranceMinutes): array {
@@ -423,8 +446,8 @@ class DashboardController extends Controller
             ];
         }
 
-        $logsByMonth = $logs->groupBy(fn (AttendanceLog $log) => $log->scanned_at->format('Y-m'));
-        $startMonth = Carbon::parse($logs->first()->scanned_at)->startOfMonth();
+        $logsByMonth = $logs->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->format('Y-m'));
+        $startMonth = $this->shiftDate($logs->first())->startOfMonth();
         $endMonth = now()->startOfMonth();
 
         return collect(range(0, $startMonth->diffInMonths($endMonth)))
@@ -437,7 +460,7 @@ class DashboardController extends Controller
                     'total' => $logsForMonth->count(),
                     'on_time' => $this->countOnTimeCleaning($logsForMonth, $schedule, $toleranceMinutes),
                     'late' => $this->countLateCleaning($logsForMonth, $schedule, $toleranceMinutes),
-                    'active_days' => $logsForMonth->groupBy(fn (AttendanceLog $log) => $log->scanned_at->toDateString())->count(),
+                    'active_days' => $logsForMonth->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString())->count(),
                 ];
             })
             ->all();

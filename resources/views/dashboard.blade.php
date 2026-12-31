@@ -126,7 +126,7 @@
                                     Jadwal</th>
                                 <th
                                     class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                                    Scan Hari Ini</th>
+                                    Jam Scan</th>
                                 <th
                                     class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
                                     Status</th>
