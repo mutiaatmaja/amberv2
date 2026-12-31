@@ -7,6 +7,8 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class UserManagementController extends Controller
@@ -24,7 +26,7 @@ class UserManagementController extends Controller
     public function create(): View
     {
         return view('users.create', [
-            'roles' => Role::query()->orderBy('display_name', 'asc')->get(),
+            'roles' => $this->assignableRoles(),
         ]);
     }
 
@@ -57,9 +59,11 @@ class UserManagementController extends Controller
 
     public function edit(User $user): View
     {
+        Gate::authorize('update', $user);
+
         return view('users.edit', [
             'user' => $user->load('roles'),
-            'roles' => Role::query()->orderBy('display_name', 'asc')->get(),
+            'roles' => $this->assignableRoles(),
         ]);
     }
 
@@ -83,5 +87,16 @@ class UserManagementController extends Controller
                 'type' => 'success',
                 'message' => 'Data pengguna berhasil diperbarui.',
             ]);
+    }
+
+    /**
+     * @return Collection<int, Role>
+     */
+    private function assignableRoles(): Collection
+    {
+        return Role::query()
+            ->when(Gate::denies('assignAdminRole', User::class), fn ($query) => $query->where('name', '!=', 'admin'))
+            ->orderBy('display_name', 'asc')
+            ->get();
     }
 }

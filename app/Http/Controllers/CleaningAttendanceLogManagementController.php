@@ -43,7 +43,7 @@ class CleaningAttendanceLogManagementController extends Controller
             $selectedCleaningUser = User::query()->with('cleaningSchedule')->find($selectedUserId);
 
             if ($selectedCleaningUser) {
-                $month = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth();
+                $month = Carbon::createFromFormat('!Y-m', $selectedMonth)->startOfMonth();
                 $schedule = $selectedCleaningUser->cleaningSchedule;
 
                 $pointColumns = collect(self::POINT_TYPES)->map(fn (string $type): array => [
@@ -59,7 +59,8 @@ class CleaningAttendanceLogManagementController extends Controller
                             ->orderBy('scanned_at'),
                     ])
                     ->where('user_id', $selectedUserId)
-                    ->whereBetween('cycle_date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])
+                    ->where('cycle_date', '>=', $month->toDateString())
+                    ->where('cycle_date', '<', $month->copy()->addMonth()->toDateString())
                     ->orderBy('cycle_date')
                     ->get();
 

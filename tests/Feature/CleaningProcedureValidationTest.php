@@ -15,6 +15,8 @@ class CleaningProcedureValidationTest extends TestCase
 
     public function test_cleaning_end_to_end_procedure_is_recorded_and_visible_to_admin(): void
     {
+        $this->travelTo('2026-09-01 08:05:00');
+
         $adminRole = Role::query()->firstOrCreate(
             ['name' => 'admin'],
             ['display_name' => 'Admin'],

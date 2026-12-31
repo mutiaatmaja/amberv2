@@ -65,7 +65,9 @@ class AppSettingManagementTest extends TestCase
         $users = $this->seedUsersWithRoles();
 
         $response = $this->actingAs($users['admin'])->put(route('settings.update'), [
+            'early_tolerance_minutes' => 30,
             'late_tolerance_minutes' => 15,
+            'auto_checkout_grace_minutes' => 0,
             'require_gps' => '0',
             'show_map' => '1',
         ]);

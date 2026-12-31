@@ -128,10 +128,10 @@ class CleaningScheduleManagementTest extends TestCase
             'display_name' => 'Admin',
         ]);
 
-        $cleaningRole = Role::query()->create([
-            'name' => 'kebersihan',
-            'display_name' => 'Kebersihan',
-        ]);
+        $cleaningRole = Role::query()->firstOrCreate(
+            ['name' => 'kebersihan'],
+            ['display_name' => 'Kebersihan'],
+        );
 
         /** @var User $admin */
         $admin = User::factory()->create();

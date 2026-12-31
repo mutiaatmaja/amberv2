@@ -15,6 +15,13 @@ class AttendanceScanTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo('2026-05-26 08:05:00');
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();

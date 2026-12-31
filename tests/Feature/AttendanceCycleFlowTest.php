@@ -10,6 +10,7 @@ use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class AttendanceCycleFlowTest extends TestCase
@@ -206,6 +207,76 @@ class AttendanceCycleFlowTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('18:07');
         $response->assertSee('Belum');
+    }
+
+    public function test_late_night_shift_checkin_after_midnight_belongs_to_previous_day(): void
+    {
+        $satpam = $this->createSatpamWithSchedule(['checkin_time' => '20:30', 'checkout_time' => '08:30']);
+
+        $this->travelTo('2026-12-11 00:30:00');
+        $this->scanCheckin($satpam)->assertSessionHas('toast.type', 'success');
+
+        $cycle = AttendanceCycle::query()->sole();
+        $this->assertSame('2026-12-10', $cycle->cycle_date->toDateString());
+        $this->assertSame('2026-12-11 08:30:00', $cycle->expected_end_at->toDateTimeString());
+
+        $dashboard = $this->actingAs($satpam)->get(route('dashboard'))->assertOk();
+        $this->assertSame('Terlambat', $dashboard->viewData('todayProcessRows')->first()['status']['label']);
+        $this->assertSame('1 kali', $dashboard->viewData('summaryCards')[2]['value']);
+    }
+
+    public function test_checkin_is_rejected_once_shift_has_ended(): void
+    {
+        $satpam = $this->createSatpamWithSchedule();
+
+        $this->travelTo('2026-12-10 17:00:00');
+        $this->scanCheckin($satpam)->assertSessionHas('toast.type', 'error');
+
+        $this->assertDatabaseCount('attendance_cycles', 0);
+        $this->assertDatabaseHas('attendance_logs', ['status' => 'rejected', 'reason' => 'shift_ended']);
+        $this->get(route('attendance.scan', ['token' => 'TOKEN-CHECKIN', 'pointType' => 'CHECKIN']))
+            ->assertSee('Shift Anda Sudah Selesai');
+    }
+
+    public function test_checkin_is_accepted_until_just_before_shift_ends(): void
+    {
+        $satpam = $this->createSatpamWithSchedule();
+
+        $this->travelTo('2026-12-10 16:59:00');
+        $this->scanCheckin($satpam)->assertSessionHas('toast.type', 'success');
+
+        $this->assertDatabaseCount('attendance_cycles', 1);
+    }
+
+    public function test_second_checkin_in_a_finished_shift_is_rejected_but_next_shift_is_accepted(): void
+    {
+        $satpam = $this->createSatpamWithSchedule(['checkin_time' => '20:30', 'checkout_time' => '08:30']);
+
+        $this->travelTo('2026-12-10 20:25:00');
+        $this->scanCheckin($satpam);
+        AttendanceCycle::query()->sole()->update(['status' => AttendanceCycle::STATUS_CLOSED]);
+
+        $this->travelTo('2026-12-11 08:10:00');
+        $this->scanCheckin($satpam)->assertSessionHas('toast.type', 'error');
+        $this->assertDatabaseCount('attendance_cycles', 1);
+        $this->assertDatabaseHas('attendance_logs', ['status' => 'rejected', 'reason' => 'shift_already_recorded']);
+
+        $this->travelTo('2026-12-11 20:25:00');
+        $this->scanCheckin($satpam)->assertSessionHas('toast.type', 'success');
+        $this->assertDatabaseCount('attendance_cycles', 2);
+    }
+
+    private function scanCheckin(User $satpam): TestResponse
+    {
+        QrSet::query()->firstOrCreate(['code' => 'QR-CHECKIN'], [
+            'token_prefix' => 'PREFIX-CHECKIN',
+            'is_active' => true,
+        ])->points()->firstOrCreate(['point_type' => 'CHECKIN'], ['token' => 'TOKEN-CHECKIN']);
+
+        return $this->actingAs($satpam)->post(route('attendance.store', [
+            'token' => 'TOKEN-CHECKIN',
+            'pointType' => 'CHECKIN',
+        ]), ['latitude' => -6.2, 'longitude' => 106.8]);
     }
 
     private function createSatpamWithSchedule(array $overrides = []): User

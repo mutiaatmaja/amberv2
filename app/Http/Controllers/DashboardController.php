@@ -78,6 +78,7 @@ class DashboardController extends Controller
         $settings = AppSetting::current();
 
         $todayAcceptedLogs = AttendanceLog::query()
+            ->with('attendanceCycle')
             ->where('user_id', $user->id)
             ->whereDate('scanned_at', today())
             ->where('status', 'accepted')
@@ -85,6 +86,7 @@ class DashboardController extends Controller
             ->keyBy('point_type');
 
         $recentAcceptedLogs = AttendanceLog::query()
+            ->with('attendanceCycle')
             ->where('user_id', $user->id)
             ->where('status', 'accepted')
             ->where('scanned_at', '>=', now()->subDays(29)->startOfDay())
@@ -92,6 +94,7 @@ class DashboardController extends Controller
             ->get();
 
         $recentMonthlyLogs = AttendanceLog::query()
+            ->with('attendanceCycle')
             ->where('user_id', $user->id)
             ->where('status', 'accepted')
             ->orderBy('scanned_at')
@@ -111,7 +114,8 @@ class DashboardController extends Controller
                     $status = $this->resolveTimelinessStatus(
                         $log->scanned_at,
                         $scheduleTime,
-                        $settings->late_tolerance_minutes
+                        $settings->late_tolerance_minutes,
+                        $this->scheduledAtForLog($log, $scheduleTime, $schedule?->checkin_time),
                     );
                 }
 
@@ -168,6 +172,7 @@ class DashboardController extends Controller
         $settings = AppSetting::current();
 
         $todayAcceptedLogs = AttendanceLog::query()
+            ->with('attendanceCycle')
             ->where('user_id', $user->id)
             ->whereDate('scanned_at', today())
             ->where('status', 'accepted')
@@ -176,6 +181,7 @@ class DashboardController extends Controller
             ->keyBy('point_type');
 
         $recentAcceptedLogs = AttendanceLog::query()
+            ->with('attendanceCycle')
             ->where('user_id', $user->id)
             ->where('status', 'accepted')
             ->whereIn('point_type', self::CLEANING_POINT_TYPES)
@@ -184,6 +190,7 @@ class DashboardController extends Controller
             ->get();
 
         $recentMonthlyLogs = AttendanceLog::query()
+            ->with('attendanceCycle')
             ->where('user_id', $user->id)
             ->where('status', 'accepted')
             ->whereIn('point_type', self::CLEANING_POINT_TYPES)
@@ -204,7 +211,8 @@ class DashboardController extends Controller
                     $status = $this->resolveTimelinessStatus(
                         $log->scanned_at,
                         $scheduleTime,
-                        $settings->late_tolerance_minutes
+                        $settings->late_tolerance_minutes,
+                        $this->scheduledAtForLog($log, $scheduleTime, $schedule?->checkin_time),
                     );
                 }
 
@@ -325,14 +333,29 @@ class DashboardController extends Controller
     private function isLate(AttendanceLog $log, ?Schedule $schedule, int $toleranceMinutes): bool
     {
         $scheduleTime = $this->scheduleTimeForPointType($schedule, $log->point_type);
+        $scheduledAt = $this->scheduledAtForLog($log, $scheduleTime, $schedule?->checkin_time);
 
+        return $scheduledAt !== null && $log->scanned_at->greaterThan($scheduledAt->addMinutes($toleranceMinutes));
+    }
+
+    /**
+     * Jam jadwal dihitung dari tanggal siklus agar shift malam yang melewati
+     * tengah malam dinilai terhadap hari shift dimulai.
+     */
+    private function scheduledAtForLog(AttendanceLog $log, ?string $scheduleTime, ?string $checkinTime): ?Carbon
+    {
         if (! $scheduleTime) {
-            return false;
+            return null;
         }
 
-        $scheduledAt = Carbon::parse($log->scanned_at->toDateString().' '.$scheduleTime)->addMinutes($toleranceMinutes);
+        $cycleDate = $log->attendanceCycle?->cycle_date;
+        $scheduledAt = Carbon::parse(($cycleDate ?? $log->scanned_at)->toDateString().' '.$scheduleTime);
 
-        return $log->scanned_at->greaterThan($scheduledAt);
+        if ($cycleDate && $checkinTime && $scheduleTime < $checkinTime) {
+            $scheduledAt->addDay();
+        }
+
+        return $scheduledAt;
     }
 
     private function scheduleTimeForPointType(?Schedule $schedule, string $pointType): ?string
@@ -361,7 +384,7 @@ class DashboardController extends Controller
         };
     }
 
-    private function resolveTimelinessStatus($scannedAt, ?string $scheduleTime, int $toleranceMinutes): array
+    private function resolveTimelinessStatus($scannedAt, ?string $scheduleTime, int $toleranceMinutes, ?Carbon $scheduledAt = null): array
     {
         if (! $scheduleTime || ! $scannedAt) {
             return [
@@ -370,7 +393,7 @@ class DashboardController extends Controller
             ];
         }
 
-        $scheduledAt = Carbon::parse($scannedAt->toDateString().' '.$scheduleTime)->addMinutes($toleranceMinutes);
+        $scheduledAt = ($scheduledAt ?? Carbon::parse($scannedAt->toDateString().' '.$scheduleTime))->copy()->addMinutes($toleranceMinutes);
 
         if ($scannedAt->greaterThan($scheduledAt)) {
             return [
@@ -458,14 +481,9 @@ class DashboardController extends Controller
     private function isLateCleaning(AttendanceLog $log, ?CleaningSchedule $schedule, int $toleranceMinutes): bool
     {
         $scheduleTime = $this->scheduleTimeForCleaningPointType($schedule, $log->point_type);
+        $scheduledAt = $this->scheduledAtForLog($log, $scheduleTime, $schedule?->checkin_time);
 
-        if (! $scheduleTime) {
-            return false;
-        }
-
-        $scheduledAt = Carbon::parse($log->scanned_at->toDateString().' '.$scheduleTime)->addMinutes($toleranceMinutes);
-
-        return $log->scanned_at->greaterThan($scheduledAt);
+        return $scheduledAt !== null && $log->scanned_at->greaterThan($scheduledAt->addMinutes($toleranceMinutes));
     }
 
     private function scheduleTimeForCleaningPointType(?CleaningSchedule $schedule, string $pointType): ?string

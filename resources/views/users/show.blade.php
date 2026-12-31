@@ -4,10 +4,12 @@
             class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="flex items-center justify-between gap-3">
                 <h3 class="text-xl font-semibold">Informasi Pengguna</h3>
-                <a href="{{ route('users.edit', $user) }}"
-                    class="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
-                    Ubah
-                </a>
+                @can('update', $user)
+                    <a href="{{ route('users.edit', $user) }}"
+                        class="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
+                        Ubah
+                    </a>
+                @endcan
             </div>
 
             <dl class="mt-6 space-y-4 text-sm">

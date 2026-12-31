@@ -45,7 +45,7 @@ class AttendanceReportController extends Controller
             abort(404);
         }
 
-        $month = Carbon::createFromFormat('Y-m', $request->validated('month'))->startOfMonth();
+        $month = Carbon::createFromFormat('!Y-m', $request->validated('month'))->startOfMonth();
         $report = $this->buildReportData($satpam, $month);
 
         try {
@@ -101,7 +101,7 @@ class AttendanceReportController extends Controller
             ->values()
             ->map(fn (string $monthValue): array => [
                 'value' => $monthValue,
-                'label' => Carbon::createFromFormat('Y-m', $monthValue)->translatedFormat('F Y'),
+                'label' => Carbon::createFromFormat('!Y-m', $monthValue)->translatedFormat('F Y'),
             ]);
     }
 
@@ -111,12 +111,12 @@ class AttendanceReportController extends Controller
     private function resolveSelectedMonth(Collection $monthOptions, string $monthValue): ?Carbon
     {
         if ($monthValue !== '' && $monthOptions->firstWhere('value', $monthValue)) {
-            return Carbon::createFromFormat('Y-m', $monthValue)->startOfMonth();
+            return Carbon::createFromFormat('!Y-m', $monthValue)->startOfMonth();
         }
 
         $latest = $monthOptions->last();
 
-        return $latest ? Carbon::createFromFormat('Y-m', $latest['value'])->startOfMonth() : null;
+        return $latest ? Carbon::createFromFormat('!Y-m', $latest['value'])->startOfMonth() : null;
     }
 
     /**
@@ -138,7 +138,8 @@ class AttendanceReportController extends Controller
                     ->orderBy('scanned_at'),
             ])
             ->where('user_id', $satpam->id)
-            ->whereBetween('cycle_date', [$start->toDateString(), $end->toDateString()])
+            ->where('cycle_date', '>=', $start->toDateString())
+            ->where('cycle_date', '<', $start->copy()->addMonth()->toDateString())
             ->orderBy('cycle_date')
             ->get();
 

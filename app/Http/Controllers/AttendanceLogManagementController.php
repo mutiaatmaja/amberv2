@@ -34,7 +34,7 @@ class AttendanceLogManagementController extends Controller
             $selectedSatpam = User::query()->with('schedule')->find($selectedUserId);
 
             if ($selectedSatpam) {
-                $month = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth();
+                $month = Carbon::createFromFormat('!Y-m', $selectedMonth)->startOfMonth();
                 $schedule = $selectedSatpam->schedule;
 
                 $pointColumns = collect(QrSet::POINT_TYPES)->map(fn (string $type): array => [
@@ -50,7 +50,8 @@ class AttendanceLogManagementController extends Controller
                             ->orderBy('scanned_at'),
                     ])
                     ->where('user_id', $selectedUserId)
-                    ->whereBetween('cycle_date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])
+                    ->where('cycle_date', '>=', $month->toDateString())
+                    ->where('cycle_date', '<', $month->copy()->addMonth()->toDateString())
                     ->orderBy('cycle_date')
                     ->get();
 

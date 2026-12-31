@@ -172,9 +172,17 @@ class AttendanceController extends Controller
                 return $this->redirectWithMessage($token, $normalizedPointType, 'rejected', 'active_cycle_exists');
             }
 
-            $scheduledCheckin = Carbon::parse($scanTime->toDateString().' '.$schedule->checkin_time);
+            $shift = $this->resolveCheckinShift($scanTime, $schedule);
+            $earliestCheckin = $shift['start']->copy()->subMinutes($settings->early_tolerance_minutes);
 
-            if ($scanTime->lt($scheduledCheckin->copy()->subMinutes($settings->early_tolerance_minutes))) {
+            $checkinRejection = match (true) {
+                $scanTime->lt($earliestCheckin) => 'too_early',
+                $scanTime->gte($shift['end']) => 'shift_ended',
+                $this->hasCycleSince($user->id, $earliestCheckin) => 'shift_already_recorded',
+                default => null,
+            };
+
+            if ($checkinRejection) {
                 $this->createAttendanceLog(
                     userId: $user->id,
                     point: $point,
@@ -182,20 +190,20 @@ class AttendanceController extends Controller
                     token: $token,
                     scanTime: $scanTime,
                     status: 'rejected',
-                    reason: 'too_early',
+                    reason: $checkinRejection,
                     latitude: $request->validated('latitude'),
                     longitude: $request->validated('longitude'),
                     windowGroup: 'CHECKIN',
                 );
 
-                return $this->redirectWithMessage($token, $normalizedPointType, 'rejected', 'too_early');
+                return $this->redirectWithMessage($token, $normalizedPointType, 'rejected', $checkinRejection);
             }
 
             $cycle = AttendanceCycle::query()->create([
                 'user_id' => $user->id,
-                'cycle_date' => $scanTime->toDateString(),
+                'cycle_date' => $shift['start']->toDateString(),
                 'started_at' => $scanTime,
-                'expected_end_at' => $this->buildExpectedEndAt($scanTime, $schedule, $settings->auto_checkout_grace_minutes),
+                'expected_end_at' => $shift['end']->copy()->addMinutes($settings->auto_checkout_grace_minutes),
                 'status' => AttendanceCycle::STATUS_OPEN,
             ]);
 
@@ -388,15 +396,34 @@ class AttendanceController extends Controller
         ];
     }
 
-    private function buildExpectedEndAt(Carbon $scanTime, Schedule $schedule, int $graceMinutes): Carbon
+    /**
+     * Menentukan shift untuk checkin. Pada shift yang melewati tengah malam,
+     * scan sebelum jam selesai masih milik shift yang dimulai kemarin.
+     *
+     * @return array{start: Carbon, end: Carbon}
+     */
+    private function resolveCheckinShift(Carbon $scanTime, Schedule $schedule): array
     {
-        $expectedCheckout = Carbon::parse($scanTime->toDateString().' '.$schedule->checkout_time);
+        $start = Carbon::parse($scanTime->toDateString().' '.$schedule->checkin_time);
+        $end = Carbon::parse($scanTime->toDateString().' '.$schedule->checkout_time);
 
-        if ($schedule->checkout_time < $schedule->checkin_time) {
-            $expectedCheckout->addDay();
+        if ($end->gt($start)) {
+            return ['start' => $start, 'end' => $end];
         }
 
-        return $expectedCheckout->addMinutes($graceMinutes);
+        if ($scanTime->lt($end)) {
+            return ['start' => $start->subDay(), 'end' => $end];
+        }
+
+        return ['start' => $start, 'end' => $end->addDay()];
+    }
+
+    private function hasCycleSince(int $userId, Carbon $startedFrom): bool
+    {
+        return AttendanceCycle::query()
+            ->where('user_id', $userId)
+            ->where('started_at', '>=', $startedFrom)
+            ->exists();
     }
 
     private function scheduledAtForPointType(AttendanceCycle $cycle, Schedule $schedule, string $pointType): ?Carbon
@@ -434,7 +461,16 @@ class AttendanceController extends Controller
         }
 
         if ($pointType === 'CHECKIN') {
-            $scheduledAt = Carbon::parse($scanTime->toDateString().' '.$schedule->checkin_time);
+            $shift = $this->resolveCheckinShift($scanTime, $schedule);
+
+            if (! $cycle && $scanTime->gte($shift['end'])) {
+                return [
+                    'disabled' => true,
+                    'message' => 'Shift Anda Sudah Selesai',
+                ];
+            }
+
+            $scheduledAt = $shift['start'];
         } elseif ($cycle) {
             $scheduledAt = $this->scheduledAtForPointType($cycle, $schedule, $pointType);
         } else {
@@ -589,6 +625,8 @@ class AttendanceController extends Controller
 
         return match ($reason) {
             'too_early' => 'Absensi terlalu cepat dari jadwal yang diizinkan.',
+            'shift_ended' => 'Shift Anda hari ini sudah selesai, checkin tidak dapat dicatat.',
+            'shift_already_recorded' => 'Anda sudah checkin pada shift ini.',
             'outside_window' => 'Jadwal untuk titik ini sudah lewat atau sudah masuk sesi berikutnya.',
             'no_active_cycle' => 'Lakukan checkin terlebih dahulu untuk membuka siklus absensi.',
             'active_cycle_exists' => 'Anda Sudah Absen jadi Masih ada siklus absensi yang aktif. Selesaikan checkout terlebih dahulu jika waktunya sudah tiba.',
