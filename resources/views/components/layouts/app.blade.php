@@ -256,6 +256,18 @@
                         Pengaturan
                     </a>
                 @endrole
+
+                <a href="{{ route('account.edit') }}" @click="handleNavClick()"
+                    class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition {{ request()->routeIs('account.*') ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white' }}">
+                    <span
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 {{ request()->routeIs('account.*') ? 'text-white' : 'bg-slate-100 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300' }}">
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path
+                                d="M10 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8a7 7 0 0 1 14 0 1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" />
+                        </svg>
+                    </span>
+                    Akun Saya
+                </a>
             </nav>
 
             <div class="mt-auto space-y-3 pt-8">

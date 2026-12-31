@@ -60,7 +60,7 @@ class SatpamDashboardTest extends TestCase
         $response->assertSee('Proses Absen Hari Ini');
         $response->assertSee('Rekap Harian');
         $response->assertSee('Rekap Bulanan');
-        $response->assertSee('Pengaturan');
+        $response->assertSee('Akun Saya');
         $response->assertSee('Total Absen 1 Bulan');
         $response->assertSee('2 kali');
         $response->assertSee('1 kali');
@@ -120,7 +120,7 @@ class SatpamDashboardTest extends TestCase
             'password_confirmation' => 'password-baru-123',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('account.edit'));
         $response->assertSessionHas('toast.message', 'Password berhasil diperbarui.');
 
         $satpam->refresh();

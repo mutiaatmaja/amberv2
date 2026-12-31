@@ -8,11 +8,9 @@
                 </h3>
                 <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-100/90 sm:text-base">
                     @if ($isSatpam)
-                        Pantau proses absen hari ini, lihat rekap harian dan bulanan, lalu ubah password langsung dari
-                        dashboard satpam.
+                        Pantau proses absen hari ini, lihat rekap harian dan bulanan, dan kelola password di Akun Saya.
                     @elseif ($isCleaning)
-                        Pantau proses absen hari ini, lihat rekap harian dan bulanan, lalu ubah password langsung dari
-                        dashboard kebersihan.
+                        Pantau proses absen hari ini, lihat rekap harian dan bulanan, dan kelola password di Akun Saya.
                     @else
                         Autentikasi berhasil.
                     @endif
@@ -41,9 +39,9 @@
                             class="rounded-full border border-white/20 bg-white/10 px-4 py-2 transition hover:bg-white/20">
                             Rekap Absensi
                         </a>
-                        <a href="#pengaturan"
+                        <a href="{{ route('account.edit') }}"
                             class="rounded-full border border-white/20 bg-white/10 px-4 py-2 transition hover:bg-white/20">
-                            Pengaturan
+                            Akun Saya
                         </a>
                     </div>
                 @endif
@@ -264,53 +262,6 @@
                         </table>
                     </div>
                 </div>
-            </section>
-
-            <section id="pengaturan"
-                class="rounded-4xl border border-slate-200 bg-white p-6 shadow-panel dark:border-slate-800 dark:bg-slate-900">
-                <div class="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p
-                            class="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-300">
-                            Pengaturan
-                        </p>
-                        <h4 class="mt-2 text-2xl font-semibold">Ganti password</h4>
-                    </div>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Gunakan password kuat dan simpan di perangkat
-                        pribadi.</p>
-                </div>
-
-                <form method="POST" action="{{ route('dashboard.password.update') }}"
-                    class="mt-6 grid gap-4 xl:grid-cols-3" data-progress-form
-                    data-progress-message="Menyimpan password baru...">
-                    @csrf
-                    @method('PUT')
-
-                    <div>
-                        <label for="current_password" class="mb-2 block text-sm font-medium">Password Saat Ini</label>
-                        <input id="current_password" name="current_password" type="password" required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="password" class="mb-2 block text-sm font-medium">Password Baru</label>
-                        <input id="password" name="password" type="password" required minlength="8"
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="password_confirmation" class="mb-2 block text-sm font-medium">Ulangi Password
-                            Baru</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password" required
-                            minlength="8"
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-
-                    <div class="xl:col-span-3 flex items-center justify-end gap-3 pt-2">
-                        <button type="submit" data-loading-text="Menyimpan..."
-                            class="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                            Simpan Password
-                        </button>
-                    </div>
-                </form>
             </section>
         @else
             <section

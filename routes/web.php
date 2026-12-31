@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppSettingController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceLogManagementController;
@@ -41,6 +42,10 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/dashboard/password', [DashboardPasswordController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('dashboard.password.update');
+    Route::get('/akun', [AccountController::class, 'edit'])->name('account.edit');
+    Route::put('/akun/email', [AccountController::class, 'updateEmail'])
+        ->middleware('throttle:6,1')
+        ->name('account.email.update');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::middleware([EnsureSatpam::class, 'throttle:20,1'])->group(function (): void {

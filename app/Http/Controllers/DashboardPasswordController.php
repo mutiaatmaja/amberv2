@@ -14,7 +14,7 @@ class DashboardPasswordController extends Controller
         ]);
 
         return redirect()
-            ->route('dashboard')
+            ->route('account.edit')
             ->with('toast', [
                 'type' => 'success',
                 'message' => 'Password berhasil diperbarui.',

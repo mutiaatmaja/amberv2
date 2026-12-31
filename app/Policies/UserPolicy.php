@@ -19,6 +19,14 @@ class UserPolicy
     }
 
     /**
+     * Email petugas lapangan diatur oleh admin atau supervisor.
+     */
+    public function updateOwnEmail(User $actor): bool
+    {
+        return $actor->hasRole(['admin', 'supervisor']);
+    }
+
+    /**
      * Role admin hanya boleh diberikan oleh admin.
      */
     public function assignAdminRole(User $actor): bool
