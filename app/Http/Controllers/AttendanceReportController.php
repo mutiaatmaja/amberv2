@@ -267,8 +267,28 @@ class AttendanceReportController extends Controller
             'dailyPointColumns' => $dailyPointColumns,
             'dailyPointRows' => $dailyPointRows,
             'schedule' => $schedule,
+            'scheduleSummary' => $this->buildScheduleSummary($schedule, $toleranceMinutes),
             'toleranceMinutes' => $toleranceMinutes,
         ];
+    }
+
+    /**
+     * Jadwal tiap sesi beserta jam terakhir yang masih dihitung tepat waktu.
+     *
+     * @return list<array{label: string, schedule_time: string, on_time_limit: string}>
+     */
+    private function buildScheduleSummary(?Schedule $schedule, int $toleranceMinutes): array
+    {
+        return collect(Schedule::TIME_LABELS)
+            ->map(fn (string $label, string $column): array => [
+                'label' => str_starts_with($label, 'Patroli') ? $label.' (A, B, C)' : $label,
+                'schedule_time' => $schedule?->formattedTime($column) ?? '-',
+                'on_time_limit' => $schedule?->{$column}
+                    ? Carbon::parse($schedule->{$column})->addMinutes($toleranceMinutes)->format('H:i')
+                    : '-',
+            ])
+            ->values()
+            ->all();
     }
 
     private function countOnTime(Collection $logs, Collection $cycles, ?Schedule $schedule, int $toleranceMinutes): int

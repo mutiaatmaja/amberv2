@@ -150,6 +150,34 @@
             color: #991b1b;
         }
 
+        table.schedule {
+            table-layout: fixed;
+            margin-bottom: 6px;
+        }
+
+        table.schedule th,
+        table.schedule td {
+            padding: 4px 3px;
+            text-align: center;
+            font-size: 9px;
+        }
+
+        table.schedule th {
+            font-size: 8px;
+            letter-spacing: 0;
+        }
+
+        .legend {
+            margin: 0;
+            font-size: 9px;
+        }
+
+        .legend .time-cell {
+            min-width: 0;
+            padding: 2px 6px;
+            font-size: 8px;
+        }
+
         .footer {
             margin-top: 10px;
             color: #64748b;
@@ -198,6 +226,8 @@
         </tr>
     </table>
 
+
+    @include('pdf.partials.schedule-summary')
 
     <div class="section-title">Rekap Harian</div>
     <table class="report">

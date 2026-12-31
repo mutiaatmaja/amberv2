@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AppSetting;
 use App\Models\AttendanceCycle;
 use App\Models\AttendanceLog;
 use App\Models\QrSet;
@@ -10,6 +11,8 @@ use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\LaravelPdf\Facades\Pdf;
+use Spatie\LaravelPdf\PdfBuilder;
 use Tests\TestCase;
 
 class AttendanceReportTest extends TestCase
@@ -73,6 +76,44 @@ class AttendanceReportTest extends TestCase
 
         $response->assertOk();
         $response->assertSee($oldMonth->translatedFormat('F Y'));
+    }
+
+    public function test_pdf_shows_satpam_schedule_with_on_time_limit(): void
+    {
+        Pdf::fake();
+        AppSetting::current()->update(['late_tolerance_minutes' => 30]);
+        $satpam = $this->createSatpamWithSchedule();
+        $satpam->schedule->update(['standby_3_time' => null]);
+
+        $this->actingAs($this->createAdminUser())
+            ->get(route('attendance-reports.download', ['satpam_id' => $satpam->id, 'month' => '2026-11']))
+            ->assertOk();
+
+        Pdf::assertRespondedWithPdf(function (PdfBuilder $pdf): bool {
+            $summary = collect($pdf->viewData['scheduleSummary'])->keyBy('label');
+            $this->assertSame(
+                ['Checkin', 'Standby 1', 'Patroli 1 (A, B, C)', 'Standby 2', 'Patroli 2 (A, B, C)', 'Standby 3', 'Checkout'],
+                $summary->keys()->all(),
+            );
+            $this->assertSame('10:00', $summary['Patroli 1 (A, B, C)']['schedule_time']);
+            $this->assertSame('10:30', $summary['Patroli 1 (A, B, C)']['on_time_limit']);
+            $this->assertSame('-', $summary['Standby 3']['on_time_limit']);
+
+            return str_contains($pdf->getHtml(), 'Batas tepat waktu') && str_contains($pdf->getHtml(), 'Toleransi terlambat: 30 menit.');
+        });
+    }
+
+    public function test_pdf_can_be_created_for_satpam_without_schedule(): void
+    {
+        Pdf::fake();
+        $satpam = $this->createSatpamWithSchedule();
+        $satpam->schedule->delete();
+
+        $this->actingAs($this->createAdminUser())
+            ->get(route('attendance-reports.download', ['satpam_id' => $satpam->id, 'month' => '2026-11']))
+            ->assertOk();
+
+        Pdf::assertRespondedWithPdf(fn (PdfBuilder $pdf): bool => str_contains($pdf->getHtml(), 'Jadwal petugas ini belum diatur.'));
     }
 
     private function createAdminUser(): User

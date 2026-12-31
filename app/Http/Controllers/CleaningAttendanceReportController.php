@@ -277,8 +277,31 @@ class CleaningAttendanceReportController extends Controller
             'dailyPointColumns' => $dailyPointColumns,
             'dailyPointRows' => $dailyPointRows,
             'schedule' => $schedule,
+            'scheduleSummary' => $this->buildScheduleSummary($schedule, $toleranceMinutes),
             'toleranceMinutes' => $toleranceMinutes,
         ];
+    }
+
+    /**
+     * Jadwal tiap sesi beserta jam terakhir yang masih dihitung tepat waktu.
+     *
+     * @return list<array{label: string, schedule_time: string, on_time_limit: string}>
+     */
+    private function buildScheduleSummary(?CleaningSchedule $schedule, int $toleranceMinutes): array
+    {
+        return collect(self::POINT_TYPES)
+            ->map(function (string $pointType) use ($schedule, $toleranceMinutes): array {
+                $scheduleTime = $this->scheduleTimeForPointType($schedule, $pointType);
+
+                return [
+                    'label' => $this->pointLabel($pointType),
+                    'schedule_time' => $scheduleTime ? Carbon::parse($scheduleTime)->format('H:i') : '-',
+                    'on_time_limit' => $scheduleTime
+                        ? Carbon::parse($scheduleTime)->addMinutes($toleranceMinutes)->format('H:i')
+                        : '-',
+                ];
+            })
+            ->all();
     }
 
     private function countOnTime(Collection $logs, Collection $cycles, ?CleaningSchedule $schedule, int $toleranceMinutes): int

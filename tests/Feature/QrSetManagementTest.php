@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use chillerlan\QRCode\QRCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Spatie\LaravelPdf\Facades\Pdf;
 use Spatie\LaravelPdf\PdfBuilder;
 use Tests\TestCase;
@@ -14,6 +15,13 @@ use Tests\TestCase;
 class QrSetManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Str::createRandomStringsNormally();
+
+        parent::tearDown();
+    }
 
     /**
      * @return array{admin: User, supervisor: User, satpam: User}
@@ -142,6 +150,10 @@ class QrSetManagementTest extends TestCase
     {
         Pdf::fake();
         config(['app.url' => 'https://amber.test']);
+        $sequence = 0;
+        Str::createRandomStringsUsing(function (int $length) use (&$sequence): string {
+            return substr(hash('sha512', (string) $sequence++), 0, $length);
+        });
         $users = $this->seedUsersWithRoles();
         $this->actingAs($users['admin'])->post(route('qr-sets.store'));
 

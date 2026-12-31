@@ -50,20 +50,20 @@
         .cards {
             width: 100%;
             border-collapse: collapse;
-            margin: 14px 0 18px;
+            margin: 6px 0 8px;
         }
 
         .cards td {
             width: 25%;
-            padding: 8px;
+            padding: 4px 8px;
             vertical-align: top;
         }
 
         .card {
             border: 1px solid #cbd5e1;
             border-radius: 10px;
-            padding: 10px;
-            min-height: 76px;
+            padding: 8px 10px;
+            min-height: 64px;
         }
 
         .card-label {
@@ -88,7 +88,7 @@
         }
 
         .section-title {
-            margin: 18px 0 8px;
+            margin: 8px 0 6px;
             font-size: 14px;
             font-weight: 700;
         }
@@ -175,8 +175,36 @@
             color: #991b1b;
         }
 
+        table.schedule {
+            table-layout: fixed;
+            margin-bottom: 6px;
+        }
+
+        table.schedule th,
+        table.schedule td {
+            padding: 4px 3px;
+            text-align: center;
+            font-size: 9px;
+        }
+
+        table.schedule th {
+            font-size: 8px;
+            letter-spacing: 0;
+        }
+
+        .legend {
+            margin: 0;
+            font-size: 9px;
+        }
+
+        .legend .time-cell {
+            min-width: 0;
+            padding: 2px 6px;
+            font-size: 8px;
+        }
+
         .footer {
-            margin-top: 10px;
+            margin-top: 0;
             color: #64748b;
             font-size: 9px;
             text-align: right;
@@ -223,6 +251,8 @@
         </tr>
     </table>
 
+
+    @include('pdf.partials.schedule-summary')
 
     <div class="section-title">Rekap Harian</div>
     <table class="report daily">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AppSetting;
 use App\Models\AttendanceCycle;
 use App\Models\AttendanceLog;
 use App\Models\CleaningSchedule;
@@ -10,6 +11,8 @@ use App\Models\Role;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\LaravelPdf\Facades\Pdf;
+use Spatie\LaravelPdf\PdfBuilder;
 use Tests\TestCase;
 
 class CleaningAttendanceReportTest extends TestCase
@@ -51,6 +54,24 @@ class CleaningAttendanceReportTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_pdf_shows_cleaning_schedule_with_on_time_limit(): void
+    {
+        Pdf::fake();
+        AppSetting::current()->update(['late_tolerance_minutes' => 15]);
+        $cleaningUser = $this->createCleaningUser();
+
+        $this->actingAs($this->createAdminUser())
+            ->get(route('cleaning-attendance-reports.download', ['cleaning_id' => $cleaningUser->id, 'month' => '2026-11']))
+            ->assertOk();
+
+        Pdf::assertRespondedWithPdf(function (PdfBuilder $pdf): bool {
+            $this->assertSame(['08:00', '12:00', '13:00', '17:00'], array_column($pdf->viewData['scheduleSummary'], 'schedule_time'));
+            $this->assertSame(['08:15', '12:15', '13:15', '17:15'], array_column($pdf->viewData['scheduleSummary'], 'on_time_limit'));
+
+            return str_contains($pdf->getHtml(), 'Batas tepat waktu');
+        });
     }
 
     private function createAdminUser(): User
