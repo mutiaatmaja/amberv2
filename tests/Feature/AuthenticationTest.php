@@ -61,4 +61,49 @@ class AuthenticationTest extends TestCase
         $response->assertSessionHas('status', 'Anda telah berhasil logout.');
         $this->assertGuest();
     }
+
+    public function test_many_users_on_the_same_network_can_log_in_within_one_minute(): void
+    {
+        $this->freezeTime();
+
+        foreach (User::factory()->count(10)->create() as $user) {
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+                ->assertRedirect(route('dashboard'));
+            $this->assertAuthenticatedAs($user);
+            $this->post(route('logout'));
+        }
+    }
+
+    public function test_sixth_login_attempt_for_the_same_account_is_blocked_for_a_minute(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create(['email' => 'satpam@example.com']);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'salah']);
+        }
+
+        $this->post(route('login.store'), ['email' => 'SATPAM@example.com', 'password' => 'password'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam 60 detik.']);
+        $this->assertGuest();
+
+        $this->travel(61)->seconds();
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_guessing_across_many_accounts_from_one_network_is_blocked(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create();
+
+        foreach (range(1, 30) as $attempt) {
+            $this->post(route('login.store'), ['email' => "tebakan{$attempt}@example.com", 'password' => 'salah']);
+        }
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam 60 detik.']);
+        $this->assertGuest();
+    }
 }
