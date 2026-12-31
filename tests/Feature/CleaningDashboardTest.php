@@ -64,6 +64,8 @@ class CleaningDashboardTest extends TestCase
         $response->assertSee('1 kali');
         $response->assertSee('Terlambat');
         $response->assertSee('Istirahat IN');
+        $this->assertSame(today()->toDateString(), $response->viewData('dailyRecapRows')[0]['date']->toDateString());
+        $this->assertSame(now()->format('Y-m'), $response->viewData('monthlyRecapRows')[0]['month']->format('Y-m'));
     }
 
     private function seedCleaningUserWithSchedule(): User

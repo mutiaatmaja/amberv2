@@ -16,9 +16,9 @@
     <meta name="apple-mobile-web-app-title" content="Amber">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <title>{{ $title }}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
     <script>
-        window.tailwind = window.tailwind || {};
-        window.tailwind.config = {
+        tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
@@ -32,6 +32,9 @@
                             900: '#0e1e1b',
                         },
                     },
+                    borderRadius: {
+                        '4xl': '2rem',
+                    },
                     boxShadow: {
                         panel: '0 22px 50px -24px rgba(15, 23, 42, 0.35)',
                     },
@@ -39,10 +42,14 @@
             },
         };
     </script>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
     <script defer src="{{ asset('js/app-shell.js') }}?v={{ filemtime(public_path('js/app-shell.js')) }}"></script>
     <script defer src="{{ asset('js/pwa.js') }}?v={{ filemtime(public_path('js/pwa.js')) }}"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
     @stack('styles')
 </head>
 
@@ -50,7 +57,7 @@
     x-init="init()" data-toast='@json(session('toast'))' @keydown.escape.window="closeSidebar()">
     <div class="flex min-h-screen">
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 px-6" x-show="processing"
-            x-transition.opacity>
+            x-transition.opacity x-cloak>
             <div class="rounded-2xl bg-white px-6 py-4 text-center shadow-xl dark:bg-slate-900">
                 <div class="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent">
                 </div>
@@ -58,8 +65,8 @@
             </div>
         </div>
 
-        <div class="fixed right-4 top-4 z-50 w-full max-w-sm" x-show="showToast && toast"
-            x-transition.opacity.duration.200ms>
+        <div class="fixed inset-x-4 top-4 z-50 sm:left-auto sm:w-full sm:max-w-sm" x-show="showToast && toast"
+            x-transition.opacity.duration.200ms x-cloak>
             <div class="rounded-2xl border bg-white p-4 shadow-lg dark:bg-slate-900"
                 :class="toast && toast.type === 'success' ? 'border-emerald-200' : 'border-rose-200'">
                 <p class="text-sm font-semibold"
@@ -73,7 +80,7 @@
             x-transition.opacity.duration.200ms x-cloak @click="closeSidebar"></div>
 
         <aside
-            class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-slate-200 bg-white/95 px-5 py-6 shadow-panel transition duration-300 ease-out dark:border-slate-800 dark:bg-slate-900/95 md:static md:translate-x-0"
+            class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col overflow-y-auto border-r border-slate-200 bg-white/95 px-5 py-6 shadow-panel transition duration-300 ease-out dark:border-slate-800 dark:bg-slate-900/95 md:static md:translate-x-0"
             :class="sidebarOpen ? 'translate-x-0' : ''" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="-translate-x-full opacity-90" x-transition:enter-end="translate-x-0 opacity-100"
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0 opacity-100"
@@ -98,7 +105,7 @@
             <div class="mt-8 rounded-3xl bg-slate-900 px-4 py-5 text-white dark:bg-slate-800">
                 <p class="text-sm text-slate-300">Masuk sebagai</p>
                 <p class="mt-2 text-lg font-semibold">{{ auth()->user()->name }}</p>
-                <p class="mt-1 text-sm text-slate-300">{{ auth()->user()->email }}</p>
+                <p class="mt-1 break-all text-sm text-slate-300">{{ auth()->user()->email }}</p>
             </div>
 
             <nav class="mt-8 space-y-2">
@@ -293,7 +300,7 @@
             </div>
         </aside>
 
-        <div class="flex flex-1 flex-col md:pl-0">
+        <div class="flex min-w-0 flex-1 flex-col md:pl-0">
             <header
                 class="sticky top-0 z-20 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-950/75">
                 <div class="flex items-center justify-between px-4 py-4 sm:px-6 lg:px-8">

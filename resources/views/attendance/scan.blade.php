@@ -8,9 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <title>Catat Absen | {{ config('app.name', 'Amber') }}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script>
-        window.tailwind = window.tailwind || {};
-        window.tailwind.config = {
+        tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
@@ -22,7 +22,6 @@
             },
         };
     </script>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script defer src="{{ asset('js/pwa.js') }}?v={{ filemtime(public_path('js/pwa.js')) }}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,7 +67,7 @@
                     </div>
                 @endif
 
-                <p class="text-center text-xs text-slate-500" id="locationStatus">
+                <p class="text-center text-sm text-slate-600" id="locationStatus" role="status">
                     {{ $settings->require_gps ? 'Mendeteksi lokasi GPS...' : 'GPS bersifat opsional sesuai pengaturan admin.' }}
                 </p>
 
@@ -118,7 +117,7 @@
                     <thead class="bg-slate-50">
                         <tr>
                             <th class="px-3 py-2 text-left font-semibold text-slate-600">Jenis</th>
-                            <th class="px-3 py-2 text-left font-semibold text-slate-600">Jadwal</th>
+                            <th class="hidden px-3 py-2 text-left font-semibold text-slate-600 sm:table-cell">Jadwal</th>
                             <th class="px-3 py-2 text-left font-semibold text-slate-600">Realisasi</th>
                             <th class="px-3 py-2 text-left font-semibold text-slate-600">Status</th>
                         </tr>
@@ -126,15 +125,20 @@
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($attendanceRows as $row)
                             <tr>
-                                <td class="px-3 py-2 font-semibold">{{ $row['label'] }}</td>
-                                <td class="px-3 py-2 text-slate-600">
+                                <td class="px-3 py-2 font-semibold">
+                                    {{ $row['label'] }}
+                                    <span class="block text-xs font-normal text-slate-500 sm:hidden">
+                                        Jadwal {{ $row['schedule_time'] ? substr($row['schedule_time'], 0, 5) : '-' }}
+                                    </span>
+                                </td>
+                                <td class="hidden px-3 py-2 text-slate-600 sm:table-cell">
                                     {{ $row['schedule_time'] ? substr($row['schedule_time'], 0, 5) : '-' }}
                                 </td>
                                 <td class="px-3 py-2 text-slate-600">{{ $row['scanned_at']?->format('H:i') ?? '-' }}
                                 </td>
                                 <td class="px-3 py-2">
                                     <span
-                                        class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $row['status']['class'] }}">{{ $row['status']['label'] }}</span>
+                                        class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold {{ $row['status']['class'] }}">{{ $row['status']['label'] }}</span>
                                 </td>
                             </tr>
                         @endforeach

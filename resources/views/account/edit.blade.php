@@ -1,5 +1,5 @@
 @php
-    $inputClass = 'block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950';
+    $inputClass = 'block w-full rounded-2xl border-slate-300 px-4 py-3 text-base focus:border-emerald-500 sm:text-sm focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950';
     $buttonClass = 'rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700';
 @endphp
 

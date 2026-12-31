@@ -291,7 +291,7 @@ class DashboardController extends Controller
     {
         $logsByDate = $logs->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString());
 
-        return collect(range(29, 0))
+        return collect(range(0, 29))
             ->map(function (int $offset) use ($logsByDate, $schedule, $toleranceMinutes): array {
                 $date = now()->subDays($offset)->startOfDay();
                 $logsForDate = $logsByDate->get($date->toDateString(), collect());
@@ -328,7 +328,7 @@ class DashboardController extends Controller
         $startMonth = $this->shiftDate($logs->first())->startOfMonth();
         $endMonth = now()->startOfMonth();
 
-        return collect(range(0, $startMonth->diffInMonths($endMonth)))
+        return collect(range($startMonth->diffInMonths($endMonth), 0))
             ->map(function (int $offset) use ($logsByMonth, $schedule, $toleranceMinutes, $startMonth): array {
                 $month = $startMonth->copy()->addMonthsNoOverflow($offset);
                 $logsForMonth = $logsByMonth->get($month->format('Y-m'), collect());
@@ -413,7 +413,7 @@ class DashboardController extends Controller
     {
         $logsByDate = $logs->groupBy(fn (AttendanceLog $log) => $this->shiftDate($log)->toDateString());
 
-        return collect(range(29, 0))
+        return collect(range(0, 29))
             ->map(function (int $offset) use ($logsByDate, $schedule, $toleranceMinutes): array {
                 $date = now()->subDays($offset)->startOfDay();
                 $logsForDate = $logsByDate->get($date->toDateString(), collect());
@@ -450,7 +450,7 @@ class DashboardController extends Controller
         $startMonth = $this->shiftDate($logs->first())->startOfMonth();
         $endMonth = now()->startOfMonth();
 
-        return collect(range(0, $startMonth->diffInMonths($endMonth)))
+        return collect(range($startMonth->diffInMonths($endMonth), 0))
             ->map(function (int $offset) use ($logsByMonth, $schedule, $toleranceMinutes, $startMonth): array {
                 $month = $startMonth->copy()->addMonthsNoOverflow($offset);
                 $logsForMonth = $logsByMonth->get($month->format('Y-m'), collect());

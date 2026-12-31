@@ -1,35 +1,34 @@
 <x-layouts.app :title="'Scan QR Kebersihan | ' . config('app.name', 'Amber')" heading="Scan QR Kebersihan">
-    <div class="space-y-6">
-        <section class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-            <div class="rounded-4xl bg-emerald-700 p-6 text-white shadow-panel sm:p-8">
+    <div class="flex flex-col gap-4 sm:gap-6">
+        {{-- Di HP kamera tampil tepat setelah tombol, sebelum kartu status. --}}
+        <section class="contents gap-6 xl:grid xl:grid-cols-[1.1fr_0.9fr]">
+            <div class="rounded-4xl bg-emerald-700 p-5 text-white shadow-panel sm:p-8">
                 <p class="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-100">PWA Scanner</p>
-                <h3 class="mt-4 text-3xl font-semibold leading-tight sm:text-4xl">
+                <h3 class="mt-2 text-xl font-semibold leading-tight sm:mt-4 sm:text-4xl">
                     Scan QR absensi kebersihan langsung dari aplikasi.
                 </h3>
-                <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-100/90 sm:text-base">
-                    Kamera Ada dibawah, aplikasi terbuka, tinggal scan QR absensi kebersihan yang muncul di layar. Tidak
-                    perlu buka
-                    aplikasi kamera atau
+                <p class="mt-4 hidden max-w-2xl text-sm leading-7 text-slate-100/90 sm:block sm:text-base">
+                    Arahkan kamera ke stiker QR. Halaman absen terbuka otomatis setelah QR terbaca.
                 </p>
 
-                <div class="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
+                <div class="mt-4 flex flex-wrap gap-3 text-sm sm:mt-8 font-semibold">
                     <button type="button" id="startScanner"
-                        class="rounded-full bg-white px-4 py-2 text-emerald-700 transition hover:bg-emerald-50">
-                        <a href="#kamera">Mulai Scanner</a>
+                        class="flex-1 rounded-full bg-white px-4 py-3 text-emerald-700 sm:flex-none transition hover:bg-emerald-50">
+                        Mulai Scanner
                     </button>
                     <button type="button" id="stopScanner"
-                        class="rounded-full border border-white/20 bg-white/10 px-4 py-2 transition hover:bg-white/20">
+                        class="flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-3 sm:flex-none transition hover:bg-white/20">
                         Hentikan
                     </button>
                     <button type="button" data-finish-scanner data-dashboard-url="{{ route('dashboard') }}"
-                        class="hidden rounded-full border border-white/20 bg-slate-900/25 px-4 py-2 transition hover:bg-slate-900/40 md:inline-flex">
+                        class="hidden rounded-full border border-white/20 bg-slate-900/25 px-4 py-3 transition hover:bg-slate-900/40 md:inline-flex">
                         Selesai dan Kembali
                     </button>
                 </div>
             </div>
 
             <div
-                class="rounded-4xl border border-slate-200 bg-white p-6 shadow-panel dark:border-slate-800 dark:bg-slate-900">
+                class="order-2 rounded-4xl border border-slate-200 bg-white p-5 sm:p-6 xl:order-none shadow-panel dark:border-slate-800 dark:bg-slate-900">
                 <p class="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-300">
                     Status Scanner
                 </p>
@@ -51,20 +50,22 @@
         </section>
 
         <section id="kamera"
-            class="rounded-4xl border border-slate-200 bg-white p-6 shadow-panel dark:border-slate-800 dark:bg-slate-900">
+            class="order-1 scroll-mt-24 rounded-4xl border border-slate-200 bg-white p-4 sm:p-6 xl:order-none shadow-panel dark:border-slate-800 dark:bg-slate-900">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p class="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-300">
                         Kamera
                     </p>
-                    <h4 class="mt-2 text-2xl font-semibold">Arahkan kamera ke QR absensi</h4>
+                    <h4 class="mt-2 text-xl font-semibold sm:text-2xl">Arahkan kamera ke QR absensi</h4>
                 </div>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Gunakan browser PWA pada domain server yang sama.
-                </p>
+            </div>
+
+            <div id="scannerAlert" hidden role="alert"
+                class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
             </div>
 
             <div
-                class="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 p-3 dark:border-slate-800">
+                class="mt-4 overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 p-2 sm:p-3 dark:border-slate-800">
                 <div id="reader" class="mx-auto min-h-80 max-w-xl rounded-2xl bg-slate-900"></div>
             </div>
 
@@ -72,7 +73,7 @@
                 <div>
                     <label for="cameraSelect" class="mb-2 block text-sm font-medium">Pilih Kamera</label>
                     <select id="cameraSelect"
-                        class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950">
+                        class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-base focus:border-emerald-500 sm:text-sm focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950">
                         <option value="">Kamera belakang otomatis</option>
                     </select>
                 </div>
@@ -93,7 +94,7 @@
                     <input id="manualQrUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
                         spellcheck="false"
                         placeholder="Scan langsung dari handheld scanner atau tempel URL /absen-kebersihan/..."
-                        class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950">
+                        class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-base focus:border-emerald-500 sm:text-sm focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950">
                     <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
                         Cocok untuk scanner handheld. Jika perangkat mengirim tombol Enter otomatis, URL akan langsung
                         dibuka.
@@ -104,13 +105,9 @@
                     Buka URL
                 </button>
             </div>
-
-            <div id="scannerAlert" hidden
-                class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
-            </div>
         </section>
 
-        <div class="sticky bottom-4 z-10 md:hidden">
+        <div class="sticky bottom-4 z-10 order-3 md:hidden">
             <div
                 class="rounded-3xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
                 <button type="button" data-finish-scanner data-dashboard-url="{{ route('dashboard') }}"
@@ -324,9 +321,13 @@
                 try {
                     await qrScanner.start(selectedCameraConfig(), {
                             fps: 10,
-                            qrbox: {
-                                width: 280,
-                                height: 280,
+                            qrbox: function(viewfinderWidth, viewfinderHeight) {
+                                var size = Math.floor(Math.min(280, Math.min(viewfinderWidth, viewfinderHeight) * 0.85));
+
+                                return {
+                                    width: size,
+                                    height: size,
+                                };
                             },
                             formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
                         },
@@ -347,6 +348,9 @@
             }
 
             startButton.addEventListener('click', function() {
+                document.getElementById('kamera').scrollIntoView({
+                    behavior: 'smooth',
+                });
                 startScanner();
             });
 

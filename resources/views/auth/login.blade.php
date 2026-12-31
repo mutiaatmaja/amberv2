@@ -5,9 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login | {{ config('app.name', 'Amber') }}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script>
-        window.tailwind = window.tailwind || {};
-        window.tailwind.config = {
+        tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
@@ -24,7 +24,6 @@
             },
         };
     </script>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script defer src="{{ asset('js/app-shell.js') }}?v={{ filemtime(public_path('js/app-shell.js')) }}"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -104,7 +103,7 @@
                         <label for="email" class="mb-2 block text-sm font-medium">Email</label>
                         <input id="email" name="email" type="email" value="{{ old('email') }}" required
                             autofocus autocomplete="username"
-                            class="block w-full rounded-2xl border-slate-200 bg-white px-4 py-3 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                            class="block w-full rounded-2xl border-slate-200 bg-white px-4 py-3 text-base shadow-sm sm:text-sm focus:border-brand-500 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             placeholder="admin@example.com">
                     </div>
 
@@ -114,7 +113,7 @@
                             <span class="text-xs text-slate-400">Session based auth</span>
                         </div>
                         <input id="password" name="password" type="password" required autocomplete="current-password"
-                            class="block w-full rounded-2xl border-slate-200 bg-white px-4 py-3 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                            class="block w-full rounded-2xl border-slate-200 bg-white px-4 py-3 text-base shadow-sm sm:text-sm focus:border-brand-500 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             placeholder="Masukkan password">
                     </div>
 

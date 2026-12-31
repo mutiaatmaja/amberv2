@@ -67,7 +67,7 @@ class SatpamDashboardTest extends TestCase
         $response->assertSee('Terlambat');
     }
 
-    public function test_monthly_recap_starts_from_first_attendance_month(): void
+    public function test_recap_lists_newest_first_back_to_first_attendance_month(): void
     {
         $satpam = $this->seedSatpamUserWithSchedule();
 
@@ -108,6 +108,17 @@ class SatpamDashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(now()->subMonthsNoOverflow(2)->startOfMonth()->translatedFormat('F Y'));
+
+        $dailyDates = array_map(fn (array $row): string => $row['date']->toDateString(), $response->viewData('dailyRecapRows'));
+        $this->assertCount(30, $dailyDates);
+        $this->assertSame(today()->toDateString(), $dailyDates[0]);
+        $this->assertSame(today()->subDays(29)->toDateString(), $dailyDates[29]);
+
+        $this->assertSame([
+            now()->format('Y-m'),
+            now()->subMonthsNoOverflow(1)->format('Y-m'),
+            now()->subMonthsNoOverflow(2)->format('Y-m'),
+        ], array_map(fn (array $row): string => $row['month']->format('Y-m'), $response->viewData('monthlyRecapRows')));
     }
 
     public function test_satpam_can_update_dashboard_password(): void
