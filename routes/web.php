@@ -19,6 +19,7 @@ use App\Http\Controllers\UserManagementController;
 use App\Http\Middleware\EnsureAdminOrSupervisor;
 use App\Http\Middleware\EnsureKebersihan;
 use App\Http\Middleware\EnsureSatpam;
+use App\Http\Middleware\PreventConcurrentScans;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -45,7 +46,9 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware([EnsureSatpam::class, 'throttle:20,1'])->group(function (): void {
         Route::get('/scan-qr', ScanQrController::class)->name('scan-qr');
         Route::get('/absen/{token}/{pointType}', [AttendanceController::class, 'show'])->name('attendance.scan');
-        Route::post('/absen/{token}/{pointType}', [AttendanceController::class, 'store'])->name('attendance.store');
+        Route::post('/absen/{token}/{pointType}', [AttendanceController::class, 'store'])
+            ->middleware(PreventConcurrentScans::class)
+            ->name('attendance.store');
     });
 
     Route::middleware([EnsureKebersihan::class, 'throttle:20,1'])->group(function (): void {
@@ -53,6 +56,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/absen-kebersihan/{token}/{pointType}', [CleaningAttendanceController::class, 'show'])
             ->name('cleaning-attendance.scan');
         Route::post('/absen-kebersihan/{token}/{pointType}', [CleaningAttendanceController::class, 'store'])
+            ->middleware(PreventConcurrentScans::class)
             ->name('cleaning-attendance.store');
     });
 
