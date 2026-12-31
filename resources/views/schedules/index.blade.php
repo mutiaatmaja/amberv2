@@ -24,24 +24,11 @@
                             <th
                                 class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Satpam</th>
-                            <th
-                                class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Checkin</th>
-                            <th
-                                class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Checkout</th>
-                            <th
-                                class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Patroli 1</th>
-                            <th
-                                class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Standby 1</th>
-                            <th
-                                class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Patroli 2</th>
-                            <th
-                                class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Standby 2</th>
+                            @foreach (\App\Models\Schedule::TIME_LABELS as $label)
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    {{ $label }}</th>
+                            @endforeach
                             <th
                                 class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Aksi</th>
@@ -51,23 +38,9 @@
                         @forelse ($schedules as $schedule)
                             <tr>
                                 <td class="px-4 py-3 text-sm font-medium">{{ $schedule->user->name }}</td>
-                                <td class="px-4 py-3 text-sm">
-                                    {{ \Illuminate\Support\Carbon::parse($schedule->checkin_time)->format('H:i') }}</td>
-                                <td class="px-4 py-3 text-sm">
-                                    {{ \Illuminate\Support\Carbon::parse($schedule->checkout_time)->format('H:i') }}
-                                </td>
-                                <td class="px-4 py-3 text-sm">
-                                    {{ \Illuminate\Support\Carbon::parse($schedule->patrol_1_time)->format('H:i') }}
-                                </td>
-                                <td class="px-4 py-3 text-sm">
-                                    {{ \Illuminate\Support\Carbon::parse($schedule->standby_1_time)->format('H:i') }}
-                                </td>
-                                <td class="px-4 py-3 text-sm">
-                                    {{ \Illuminate\Support\Carbon::parse($schedule->patrol_2_time)->format('H:i') }}
-                                </td>
-                                <td class="px-4 py-3 text-sm">
-                                    {{ \Illuminate\Support\Carbon::parse($schedule->standby_2_time)->format('H:i') }}
-                                </td>
+                                @foreach (\App\Models\Schedule::SESSIONS as $column)
+                                    <td class="px-4 py-3 text-sm">{{ $schedule->formattedTime($column) }}</td>
+                                @endforeach
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-2">
                                         <a href="{{ route('schedules.show', $schedule) }}"
@@ -92,7 +65,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-4 py-6 text-center text-sm text-slate-500">Belum ada jadwal
+                                <td colspan="9" class="px-4 py-6 text-center text-sm text-slate-500">Belum ada jadwal
                                     satpam.</td>
                             </tr>
                         @endforelse

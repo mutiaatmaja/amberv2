@@ -167,8 +167,8 @@ class AttendanceReportController extends Controller
         $dailyPointColumns = collect(QrSet::POINT_TYPES)
             ->map(fn (string $pointType): array => [
                 'point_type' => $pointType,
-                'label' => $this->pointLabel($pointType),
-                'schedule_time' => $this->scheduleTimeForPointType($schedule, $pointType),
+                'label' => QrSet::pointLabel($pointType),
+                'schedule_time' => $schedule?->timeForPoint($pointType),
             ])
             ->values();
 
@@ -225,8 +225,8 @@ class AttendanceReportController extends Controller
                 $pointLogs = $logs->where('point_type', $pointType)->values();
 
                 return [
-                    'label' => $this->pointLabel($pointType),
-                    'schedule_time' => $this->scheduleTimeForPointType($schedule, $pointType),
+                    'label' => QrSet::pointLabel($pointType),
+                    'schedule_time' => $schedule?->timeForPoint($pointType),
                     'total' => $pointLogs->count(),
                     'on_time' => $this->countOnTime($pointLogs, $cycles, $schedule, $toleranceMinutes),
                     'late' => $this->countLate($pointLogs, $cycles, $schedule, $toleranceMinutes),
@@ -291,7 +291,7 @@ class AttendanceReportController extends Controller
 
     private function isLate(AttendanceLog $log, AttendanceCycle $cycle, ?Schedule $schedule, int $toleranceMinutes): bool
     {
-        $scheduleTime = $this->scheduleTimeForPointType($schedule, $log->point_type);
+        $scheduleTime = $schedule?->timeForPoint($log->point_type);
 
         if (! $scheduleTime) {
             return false;
@@ -306,31 +306,5 @@ class AttendanceReportController extends Controller
         $scheduledAt->addMinutes($toleranceMinutes);
 
         return $log->scanned_at->greaterThan($scheduledAt);
-    }
-
-    private function scheduleTimeForPointType(?Schedule $schedule, string $pointType): ?string
-    {
-        return match ($pointType) {
-            'CHECKIN' => $schedule?->checkin_time,
-            'CHECKOUT' => $schedule?->checkout_time,
-            'PATROL_1' => $schedule?->patrol_1_time,
-            'STANDBY_1' => $schedule?->standby_1_time,
-            'PATROL_2' => $schedule?->patrol_2_time,
-            'STANDBY_2' => $schedule?->standby_2_time,
-            default => null,
-        };
-    }
-
-    private function pointLabel(string $pointType): string
-    {
-        return match ($pointType) {
-            'CHECKIN' => 'Checkin',
-            'CHECKOUT' => 'Checkout',
-            'PATROL_1' => 'Patroli 1',
-            'STANDBY_1' => 'Standby 1',
-            'PATROL_2' => 'Patroli 2',
-            'STANDBY_2' => 'Standby 2',
-            default => $pointType,
-        };
     }
 }

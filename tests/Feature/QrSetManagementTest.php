@@ -77,13 +77,13 @@ class QrSetManagementTest extends TestCase
         $response = $this->actingAs($users['admin'])->post(route('qr-sets.store'));
 
         $response->assertRedirect(route('qr-sets.index'));
-        $response->assertSessionHas('toast.message', 'Satu set QR berhasil dibuat (10 titik: Satpam + Kebersihan).');
+        $response->assertSessionHas('toast.message', 'Satu set QR berhasil dibuat (13 titik: Satpam + Kebersihan).');
 
         $qrSet = QrSet::query()->first();
 
         $this->assertNotNull($qrSet);
         $this->assertTrue($qrSet->is_active);
-        $this->assertSame(10, $qrSet->points()->count());
+        $this->assertSame(13, $qrSet->points()->count());
         $this->assertDatabaseHas('qr_set_points', [
             'qr_set_id' => $qrSet->id,
             'point_type' => 'CLEANING_BREAK_IN',

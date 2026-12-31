@@ -67,20 +67,22 @@ class DatabaseSeeder extends Seeder
 
         $dayShift = [
             'checkin_time' => '08:30',
-            'checkout_time' => '20:30',
-            'patrol_1_time' => '15:00',
             'standby_1_time' => '11:00',
-            'patrol_2_time' => '19:30',
+            'patrol_1_time' => '15:00',
             'standby_2_time' => '16:00',
+            'patrol_2_time' => '19:00',
+            'standby_3_time' => '20:00',
+            'checkout_time' => '20:30',
         ];
 
         $nightShift = [
             'checkin_time' => '20:30',
-            'checkout_time' => '08:30',
-            'patrol_1_time' => '02:00',
             'standby_1_time' => '23:00',
+            'patrol_1_time' => '01:00',
+            'standby_2_time' => '02:00',
             'patrol_2_time' => '04:00',
-            'standby_2_time' => '01:00',
+            'standby_3_time' => '06:00',
+            'checkout_time' => '08:30',
         ];
 
         $satpamProfiles = [
@@ -106,21 +108,9 @@ class DatabaseSeeder extends Seeder
                 $satpam->addRole($satpamRole);
             }
 
-            $schedule = $profile['schedule'];
-
             Schedule::updateOrCreate([
                 'user_id' => $satpam->id,
-            ], [
-                'checkin_time' => $schedule['checkin_time'],
-                'checkout_time' => $schedule['checkout_time'],
-                'patrol_1_time' => $schedule['patrol_1_time'],
-                'standby_1_time' => $schedule['standby_1_time'],
-                'patrol_2_time' => $schedule['patrol_2_time'],
-                'standby_2_time' => $schedule['standby_2_time'],
-                'patrol_a_time' => $schedule['patrol_1_time'],
-                'patrol_b_time' => $schedule['standby_1_time'],
-                'patrol_c_time' => $schedule['patrol_2_time'],
-            ]);
+            ], $profile['schedule']);
         }
     }
 }

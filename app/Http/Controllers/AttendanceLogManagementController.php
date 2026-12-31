@@ -6,7 +6,6 @@ use App\Http\Requests\UpdateAttendanceLogRequest;
 use App\Models\AttendanceCycle;
 use App\Models\AttendanceLog;
 use App\Models\QrSet;
-use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -39,8 +38,8 @@ class AttendanceLogManagementController extends Controller
 
                 $pointColumns = collect(QrSet::POINT_TYPES)->map(fn (string $type): array => [
                     'point_type' => $type,
-                    'label' => $this->pointLabel($type),
-                    'schedule_time' => $this->scheduleTime($schedule, $type),
+                    'label' => QrSet::pointLabel($type),
+                    'schedule_time' => $schedule?->timeForPoint($type),
                 ]);
 
                 $cycles = AttendanceCycle::query()
@@ -122,31 +121,5 @@ class AttendanceLogManagementController extends Controller
                 'type' => 'success',
                 'message' => 'Data absensi berhasil diperbarui.',
             ]);
-    }
-
-    private function pointLabel(string $pointType): string
-    {
-        return match ($pointType) {
-            'CHECKIN' => 'Checkin',
-            'CHECKOUT' => 'Checkout',
-            'PATROL_1' => 'Patroli 1',
-            'STANDBY_1' => 'Standby 1',
-            'PATROL_2' => 'Patroli 2',
-            'STANDBY_2' => 'Standby 2',
-            default => $pointType,
-        };
-    }
-
-    private function scheduleTime(?Schedule $schedule, string $pointType): ?string
-    {
-        return match ($pointType) {
-            'CHECKIN' => $schedule?->checkin_time,
-            'CHECKOUT' => $schedule?->checkout_time,
-            'PATROL_1' => $schedule?->patrol_1_time,
-            'STANDBY_1' => $schedule?->standby_1_time,
-            'PATROL_2' => $schedule?->patrol_2_time,
-            'STANDBY_2' => $schedule?->standby_2_time,
-            default => null,
-        };
     }
 }

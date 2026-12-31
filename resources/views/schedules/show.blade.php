@@ -19,40 +19,12 @@
                     <dt class="font-semibold text-slate-500">Email Satpam</dt>
                     <dd class="mt-1">{{ $schedule->user->email }}</dd>
                 </div>
-                <div>
-                    <dt class="font-semibold text-slate-500">Jam Checkin</dt>
-                    <dd class="mt-1">{{ \Illuminate\Support\Carbon::parse($schedule->checkin_time)->format('H:i') }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="font-semibold text-slate-500">Jam Checkout</dt>
-                    <dd class="mt-1">{{ \Illuminate\Support\Carbon::parse($schedule->checkout_time)->format('H:i') }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="font-semibold text-slate-500">Patroli 1</dt>
-                    <dd class="mt-1">
-                        {{ \Illuminate\Support\Carbon::parse($schedule->patrol_1_time)->format('H:i') }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="font-semibold text-slate-500">Standby 1</dt>
-                    <dd class="mt-1">
-                        {{ \Illuminate\Support\Carbon::parse($schedule->standby_1_time)->format('H:i') }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="font-semibold text-slate-500">Patroli 2</dt>
-                    <dd class="mt-1">
-                        {{ \Illuminate\Support\Carbon::parse($schedule->patrol_2_time)->format('H:i') }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="font-semibold text-slate-500">Standby 2</dt>
-                    <dd class="mt-1">
-                        {{ \Illuminate\Support\Carbon::parse($schedule->standby_2_time)->format('H:i') }}
-                    </dd>
-                </div>
+                @foreach (\App\Models\Schedule::TIME_LABELS as $column => $label)
+                    <div>
+                        <dt class="font-semibold text-slate-500">Jam {{ $label }}</dt>
+                        <dd class="mt-1">{{ $schedule->formattedTime($column) }}</dd>
+                    </div>
+                @endforeach
                 <div>
                     <dt class="font-semibold text-slate-500">Diperbarui</dt>
                     <dd class="mt-1">

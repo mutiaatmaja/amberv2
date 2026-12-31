@@ -17,18 +17,6 @@ class QrSetManagementController extends Controller
     /**
      * @var list<string>
      */
-    private const SATPAM_QR_POINT_TYPES = [
-        'CHECKIN',
-        'PATROL_1',
-        'STANDBY_1',
-        'PATROL_2',
-        'STANDBY_2',
-        'CHECKOUT',
-    ];
-
-    /**
-     * @var list<string>
-     */
     private const CLEANING_QR_POINT_TYPES = [
         'CLEANING_CHECKIN',
         'CLEANING_BREAK_IN',
@@ -40,7 +28,7 @@ class QrSetManagementController extends Controller
      * @var list<string>
      */
     private const PRINTABLE_QR_POINT_TYPES = [
-        ...self::SATPAM_QR_POINT_TYPES,
+        ...QrSet::QR_POINT_TYPES,
         ...self::CLEANING_QR_POINT_TYPES,
     ];
 
@@ -79,7 +67,7 @@ class QrSetManagementController extends Controller
             ->route('qr-sets.index')
             ->with('toast', [
                 'type' => 'success',
-                'message' => 'Satu set QR berhasil dibuat (10 titik: Satpam + Kebersihan).',
+                'message' => 'Satu set QR berhasil dibuat ('.count(self::PRINTABLE_QR_POINT_TYPES).' titik: Satpam + Kebersihan).',
             ]);
     }
 
@@ -172,17 +160,11 @@ class QrSetManagementController extends Controller
     private function pointLabel(string $pointType): string
     {
         return match ($pointType) {
-            'CHECKIN' => 'Checkin',
-            'CHECKOUT' => 'Checkout',
-            'PATROL_1' => 'Patroli 1',
-            'STANDBY_1' => 'Standby 1',
-            'PATROL_2' => 'Patroli 2',
-            'STANDBY_2' => 'Standby 2',
             'CLEANING_CHECKIN' => 'Kebersihan - Checkin',
             'CLEANING_BREAK_IN' => 'Kebersihan - Istirahat IN',
             'CLEANING_BREAK_OUT' => 'Kebersihan - Istirahat OUT',
             'CLEANING_CHECKOUT' => 'Kebersihan - Checkout',
-            default => $pointType,
+            default => QrSet::pointLabel($pointType),
         };
     }
 

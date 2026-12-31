@@ -49,7 +49,7 @@ class AttendanceController extends Controller
 
         $attendanceRows = collect(QrSet::POINT_TYPES)
             ->map(function (string $type) use ($schedule, $acceptedLogs, $settings, $visibleCycle): array {
-                $scheduleTime = $this->scheduleTimeForPointType($schedule, $type);
+                $scheduleTime = $schedule?->timeForPoint($type);
                 $log = $acceptedLogs->get($type);
                 $status = [
                     'label' => 'Belum',
@@ -74,7 +74,7 @@ class AttendanceController extends Controller
 
                 return [
                     'type' => $type,
-                    'label' => $this->pointLabel($type),
+                    'label' => QrSet::pointLabel($type),
                     'schedule_time' => $scheduleTime,
                     'scanned_at' => $log?->scanned_at,
                     'status' => $status,
@@ -93,9 +93,10 @@ class AttendanceController extends Controller
         return view('attendance.scan', [
             'token' => $token,
             'pointType' => $normalizedPointType,
-            'pointLabel' => $this->pointLabel($normalizedPointType),
+            'pointLabel' => QrSet::pointLabel($normalizedPointType),
             'schedule' => $schedule,
             'attendanceRows' => $attendanceRows,
+            'patrolProgress' => QrSet::patrolProgress($acceptedLogs),
             'activeCycle' => $visibleCycle,
             'settings' => $settings,
             'scanAvailability' => $scanAvailability,
@@ -245,6 +246,32 @@ class AttendanceController extends Controller
             return $this->redirectWithMessage($token, $normalizedPointType, 'rejected', 'no_active_cycle');
         }
 
+        if ($normalizedPointType === 'STANDBY') {
+            $standbyPointType = $this->resolveStandbyPointType($activeCycle, $schedule, $settings, $scanTime);
+
+            if (! $standbyPointType) {
+                $this->createAttendanceLog(
+                    userId: $user->id,
+                    point: $point,
+                    pointType: $normalizedPointType,
+                    token: $token,
+                    scanTime: $scanTime,
+                    status: 'rejected',
+                    reason: 'not_standby_time',
+                    latitude: $request->validated('latitude'),
+                    longitude: $request->validated('longitude'),
+                    windowGroup: $this->pointWindowGroup($normalizedPointType),
+                    cycleId: $activeCycle->id,
+                    ipAddress: $request->ip(),
+                    userAgent: $request->userAgent(),
+                );
+
+                return $this->redirectWithMessage($token, $normalizedPointType, 'rejected', 'not_standby_time');
+            }
+
+            $normalizedPointType = $standbyPointType;
+        }
+
         $alreadyLogged = AttendanceLog::query()
             ->where('attendance_cycle_id', $activeCycle->id)
             ->where('point_type', $normalizedPointType)
@@ -312,7 +339,7 @@ class AttendanceController extends Controller
 
     private function resolvePoint(string $token, string $pointType): ?QrSetPoint
     {
-        if (! in_array($pointType, QrSet::POINT_TYPES, true)) {
+        if (! in_array($pointType, QrSet::QR_POINT_TYPES, true)) {
             return null;
         }
 
@@ -323,39 +350,14 @@ class AttendanceController extends Controller
             ->first();
     }
 
-    private function pointLabel(string $pointType): string
-    {
-        return match ($pointType) {
-            'CHECKIN' => 'Checkin',
-            'CHECKOUT' => 'Checkout',
-            'PATROL_1' => 'Patroli 1',
-            'STANDBY_1' => 'Standby 1',
-            'PATROL_2' => 'Patroli 2',
-            'STANDBY_2' => 'Standby 2',
-            default => $pointType,
-        };
-    }
-
-    private function scheduleTimeForPointType(?Schedule $schedule, string $pointType): ?string
-    {
-        return match ($pointType) {
-            'CHECKIN' => $schedule?->checkin_time,
-            'CHECKOUT' => $schedule?->checkout_time,
-            'PATROL_1' => $schedule?->patrol_1_time,
-            'STANDBY_1' => $schedule?->standby_1_time,
-            'PATROL_2' => $schedule?->patrol_2_time,
-            'STANDBY_2' => $schedule?->standby_2_time,
-            default => null,
-        };
-    }
-
     private function pointWindowGroup(string $pointType): string
     {
         return match ($pointType) {
             'CHECKIN' => 'CHECKIN',
             'CHECKOUT' => 'CHECKOUT',
-            'PATROL_1', 'STANDBY_1', 'PATROL_2', 'STANDBY_2' => $pointType,
-            default => 'UNKNOWN',
+            default => $pointType === 'STANDBY' || isset(Schedule::SESSIONS[Schedule::sessionForPoint($pointType)])
+                ? Schedule::sessionForPoint($pointType)
+                : 'UNKNOWN',
         };
     }
 
@@ -428,7 +430,7 @@ class AttendanceController extends Controller
 
     private function scheduledAtForPointType(AttendanceCycle $cycle, Schedule $schedule, string $pointType): ?Carbon
     {
-        $scheduleTime = $this->scheduleTimeForPointType($schedule, $pointType);
+        $scheduleTime = $schedule?->timeForPoint($pointType);
 
         if (! $scheduleTime) {
             return null;
@@ -460,6 +462,15 @@ class AttendanceController extends Controller
             ];
         }
 
+        if ($pointType === 'STANDBY') {
+            $isStandbyTime = ! $cycle || $this->resolveStandbyPointType($cycle, $schedule, $settings, $scanTime);
+
+            return [
+                'disabled' => ! $isStandbyTime,
+                'message' => $isStandbyTime ? null : 'Sekarang Bukan Waktu Standby',
+            ];
+        }
+
         if ($pointType === 'CHECKIN') {
             $shift = $this->resolveCheckinShift($scanTime, $schedule);
 
@@ -474,9 +485,9 @@ class AttendanceController extends Controller
         } elseif ($cycle) {
             $scheduledAt = $this->scheduledAtForPointType($cycle, $schedule, $pointType);
         } else {
-            $scheduledAt = Carbon::parse($scanTime->toDateString().' '.$this->scheduleTimeForPointType($schedule, $pointType));
+            $scheduledAt = Carbon::parse($scanTime->toDateString().' '.$schedule->timeForPoint($pointType));
 
-            if ($schedule->checkin_time && $this->scheduleTimeForPointType($schedule, $pointType) < $schedule->checkin_time) {
+            if ($schedule->checkin_time && $schedule->timeForPoint($pointType) < $schedule->checkin_time) {
                 $scheduledAt->addDay();
             }
         }
@@ -542,8 +553,8 @@ class AttendanceController extends Controller
      */
     private function windowRange(string $windowGroup, AttendanceCycle $cycle, Schedule $schedule): ?array
     {
-        $sequence = ['PATROL_1', 'STANDBY_1', 'PATROL_2', 'STANDBY_2'];
-        $position = array_search($windowGroup, $sequence, true);
+        $sessions = array_keys(Schedule::SESSIONS);
+        $position = array_search($windowGroup, $sessions, true);
 
         if ($position === false) {
             return null;
@@ -555,16 +566,11 @@ class AttendanceController extends Controller
             return null;
         }
 
-        $nextPointType = $sequence[$position + 1] ?? 'CHECKOUT';
-        $nextStart = $this->scheduledAtForPointType($cycle, $schedule, $nextPointType);
-
-        if ($nextStart && $nextStart->lte($start)) {
-            $nextStart = $nextStart->copy()->addDay();
-
-            while ($nextStart->lte($start)) {
-                $nextStart->addDay();
-            }
-        }
+        $nextStart = collect($sessions)
+            ->slice($position + 1)
+            ->map(fn (string $session): ?Carbon => $this->scheduledAtForPointType($cycle, $schedule, $session))
+            ->filter()
+            ->first();
 
         $end = $nextStart ? $nextStart->copy()->subSecond() : $cycle->expected_end_at;
 
@@ -572,6 +578,29 @@ class AttendanceController extends Controller
             'start' => $start,
             'end' => $end,
         ];
+    }
+
+    /**
+     * Menentukan sesi standby dari jam scan. Sesi yang sedang berlangsung
+     * didahulukan, lalu sesi berikutnya yang sudah masuk toleransi awal.
+     */
+    private function resolveStandbyPointType(
+        AttendanceCycle $cycle,
+        Schedule $schedule,
+        AppSetting $settings,
+        Carbon $scanTime,
+    ): ?string {
+        foreach ([0, $settings->early_tolerance_minutes] as $earlyMinutes) {
+            foreach (['STANDBY_1', 'STANDBY_2', 'STANDBY_3'] as $standbyPointType) {
+                $range = $this->windowRange($standbyPointType, $cycle, $schedule);
+
+                if ($range && $scanTime->between($range['start']->copy()->subMinutes($earlyMinutes), $range['end'])) {
+                    return $standbyPointType;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function createAttendanceLog(
@@ -610,7 +639,7 @@ class AttendanceController extends Controller
     private function redirectWithMessage(string $token, string $pointType, string $status, ?string $reason): RedirectResponse
     {
         return redirect()
-            ->route('attendance.scan', ['token' => $token, 'pointType' => $pointType])
+            ->route('attendance.scan', ['token' => $token, 'pointType' => QrSet::qrPointTypeFor($pointType)])
             ->with('toast', [
                 'type' => $status === 'accepted' ? 'success' : 'error',
                 'message' => $this->toastMessage($status, $pointType, $reason),
@@ -620,13 +649,14 @@ class AttendanceController extends Controller
     private function toastMessage(string $status, string $pointType, ?string $reason): string
     {
         if ($status === 'accepted') {
-            return 'Absensi '.$this->pointLabel($pointType).' berhasil dicatat.';
+            return 'Absensi '.QrSet::pointLabel($pointType).' berhasil dicatat.';
         }
 
         return match ($reason) {
             'too_early' => 'Absensi terlalu cepat dari jadwal yang diizinkan.',
             'shift_ended' => 'Shift Anda hari ini sudah selesai, checkin tidak dapat dicatat.',
             'shift_already_recorded' => 'Anda sudah checkin pada shift ini.',
+            'not_standby_time' => 'Sekarang bukan waktu standby.',
             'outside_window' => 'Jadwal untuk titik ini sudah lewat atau sudah masuk sesi berikutnya.',
             'no_active_cycle' => 'Lakukan checkin terlebih dahulu untuk membuka siklus absensi.',
             'active_cycle_exists' => 'Anda Sudah Absen jadi Masih ada siklus absensi yang aktif. Selesaikan checkout terlebih dahulu jika waktunya sudah tiba.',

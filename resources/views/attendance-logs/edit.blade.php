@@ -86,7 +86,7 @@
                     <dd class="font-semibold">{{ $log->user?->name ?? '-' }}</dd>
 
                     <dt class="font-medium text-slate-500 dark:text-slate-400">Titik</dt>
-                    <dd>{{ str_replace('_', ' ', $log->point_type) }}</dd>
+                    <dd>{{ \App\Models\QrSet::pointLabel($log->point_type) }}</dd>
                 </dl>
             </div>
 

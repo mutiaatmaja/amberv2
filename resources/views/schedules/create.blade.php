@@ -3,8 +3,8 @@
         <section
             class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h3 class="text-xl font-semibold">Form Jadwal Satpam</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Atur jam checkin, checkout, patroli 1,
-                standby 1, patroli 2, dan standby 2 untuk satpam.</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Atur jam sesuai urutan: checkin, standby 1, patroli 1,
+                standby 2, patroli 2, standby 3, lalu checkout untuk satpam.</p>
 
             @if ($errors->any())
                 <div
@@ -31,45 +31,16 @@
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="checkin_time" class="mb-2 block text-sm font-medium">Jam Checkin</label>
-                        <input id="checkin_time" name="checkin_time" type="time" value="{{ old('checkin_time') }}"
-                            required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="checkout_time" class="mb-2 block text-sm font-medium">Jam Checkout</label>
-                        <input id="checkout_time" name="checkout_time" type="time" value="{{ old('checkout_time') }}"
-                            required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                </div>
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="patrol_1_time" class="mb-2 block text-sm font-medium">Jam Patroli 1</label>
-                        <input id="patrol_1_time" name="patrol_1_time" type="time" value="{{ old('patrol_1_time') }}"
-                            required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="standby_1_time" class="mb-2 block text-sm font-medium">Jam Standby 1</label>
-                        <input id="standby_1_time" name="standby_1_time" type="time"
-                            value="{{ old('standby_1_time') }}" required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="patrol_2_time" class="mb-2 block text-sm font-medium">Jam Patroli 2</label>
-                        <input id="patrol_2_time" name="patrol_2_time" type="time" value="{{ old('patrol_2_time') }}"
-                            required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="standby_2_time" class="mb-2 block text-sm font-medium">Jam Standby 2</label>
-                        <input id="standby_2_time" name="standby_2_time" type="time"
-                            value="{{ old('standby_2_time') }}" required
-                            class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    </div>
+                    @foreach (\App\Models\Schedule::TIME_LABELS as $column => $label)
+                        <div>
+                            <label for="{{ $column }}" class="mb-2 block text-sm font-medium">Jam {{ $label }}</label>
+                            <input id="{{ $column }}" name="{{ $column }}" type="time" value="{{ old($column) }}" required
+                                class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                            @error($column)
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
                 </div>
 
                 <div class="flex items-center justify-end gap-3 pt-2">

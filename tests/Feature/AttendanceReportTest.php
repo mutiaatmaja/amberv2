@@ -46,7 +46,7 @@ class AttendanceReportTest extends TestCase
         $month = now()->subMonthsNoOverflow(1)->startOfMonth();
 
         $this->seedAttendance($satpam, $month, 'CHECKIN', 'REPORT-002');
-        $this->seedAttendance($satpam, $month, 'PATROL_1', 'REPORT-003', 30);
+        $this->seedAttendance($satpam, $month, 'PATROL_1_A', 'REPORT-003', 30);
 
         $response = $this->actingAs($admin)->get(route('attendance-reports.download', [
             'satpam_id' => $satpam->id,
@@ -102,13 +102,11 @@ class AttendanceReportTest extends TestCase
             'user_id' => $satpam->id,
             'checkin_time' => '08:00',
             'checkout_time' => '17:00',
-            'patrol_1_time' => '09:00',
-            'standby_1_time' => '10:00',
-            'patrol_2_time' => '13:00',
-            'standby_2_time' => '14:00',
-            'patrol_a_time' => '09:00',
-            'patrol_b_time' => '10:00',
-            'patrol_c_time' => '11:00',
+            'standby_1_time' => '09:00',
+            'patrol_1_time' => '10:00',
+            'standby_2_time' => '13:00',
+            'patrol_2_time' => '14:00',
+            'standby_3_time' => '15:00',
         ]);
 
         return $satpam;

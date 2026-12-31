@@ -102,7 +102,7 @@ class DashboardController extends Controller
 
         $todayProcessRows = collect(QrSet::POINT_TYPES)
             ->map(function (string $pointType) use ($schedule, $todayAcceptedLogs, $settings): array {
-                $scheduleTime = $this->scheduleTimeForPointType($schedule, $pointType);
+                $scheduleTime = $schedule?->timeForPoint($pointType);
                 $log = $todayAcceptedLogs->get($pointType);
 
                 $status = [
@@ -120,7 +120,7 @@ class DashboardController extends Controller
                 }
 
                 return [
-                    'label' => $this->pointLabel($pointType),
+                    'label' => QrSet::pointLabel($pointType),
                     'schedule_time' => $scheduleTime,
                     'scanned_at' => $log?->scanned_at,
                     'status' => $status,
@@ -158,6 +158,7 @@ class DashboardController extends Controller
                 ],
             ],
             'todayProcessRows' => $todayProcessRows,
+            'patrolProgress' => QrSet::patrolProgress($todayAcceptedLogs),
             'dailyRecapRows' => $this->buildDailyRecapRows($recentAcceptedLogs, $schedule, $settings->late_tolerance_minutes),
             'monthlyRecapRows' => $this->buildMonthlyRecapRows($recentMonthlyLogs, $schedule, $settings->late_tolerance_minutes),
         ];
@@ -332,7 +333,7 @@ class DashboardController extends Controller
 
     private function isLate(AttendanceLog $log, ?Schedule $schedule, int $toleranceMinutes): bool
     {
-        $scheduleTime = $this->scheduleTimeForPointType($schedule, $log->point_type);
+        $scheduleTime = $schedule?->timeForPoint($log->point_type);
         $scheduledAt = $this->scheduledAtForLog($log, $scheduleTime, $schedule?->checkin_time);
 
         return $scheduledAt !== null && $log->scanned_at->greaterThan($scheduledAt->addMinutes($toleranceMinutes));
@@ -356,32 +357,6 @@ class DashboardController extends Controller
         }
 
         return $scheduledAt;
-    }
-
-    private function scheduleTimeForPointType(?Schedule $schedule, string $pointType): ?string
-    {
-        return match ($pointType) {
-            'CHECKIN' => $schedule?->checkin_time,
-            'CHECKOUT' => $schedule?->checkout_time,
-            'PATROL_1' => $schedule?->patrol_1_time,
-            'STANDBY_1' => $schedule?->standby_1_time,
-            'PATROL_2' => $schedule?->patrol_2_time,
-            'STANDBY_2' => $schedule?->standby_2_time,
-            default => null,
-        };
-    }
-
-    private function pointLabel(string $pointType): string
-    {
-        return match ($pointType) {
-            'CHECKIN' => 'Checkin',
-            'CHECKOUT' => 'Checkout',
-            'PATROL_1' => 'Patroli 1',
-            'STANDBY_1' => 'Standby 1',
-            'PATROL_2' => 'Patroli 2',
-            'STANDBY_2' => 'Standby 2',
-            default => $pointType,
-        };
     }
 
     private function resolveTimelinessStatus($scannedAt, ?string $scheduleTime, int $toleranceMinutes, ?Carbon $scheduledAt = null): array

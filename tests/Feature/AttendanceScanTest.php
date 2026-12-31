@@ -56,13 +56,11 @@ class AttendanceScanTest extends TestCase
             'user_id' => $satpam->id,
             'checkin_time' => '08:00',
             'checkout_time' => '17:00',
-            'patrol_1_time' => '09:00',
-            'standby_1_time' => '10:00',
-            'patrol_2_time' => '13:00',
-            'standby_2_time' => '14:00',
-            'patrol_a_time' => '09:00',
-            'patrol_b_time' => '10:00',
-            'patrol_c_time' => '11:00',
+            'standby_1_time' => '09:00',
+            'patrol_1_time' => '10:00',
+            'standby_2_time' => '13:00',
+            'patrol_2_time' => '14:00',
+            'standby_3_time' => '15:00',
         ]);
 
         return [

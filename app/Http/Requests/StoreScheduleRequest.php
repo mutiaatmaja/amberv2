@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Schedule;
 use App\Models\User;
-use Carbon\Carbon;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,12 +35,7 @@ class StoreScheduleRequest extends FormRequest
                     }
                 },
             ],
-            'checkin_time' => ['required', 'date_format:H:i'],
-            'patrol_1_time' => ['required', 'date_format:H:i'],
-            'standby_1_time' => ['required', 'date_format:H:i'],
-            'patrol_2_time' => ['required', 'date_format:H:i'],
-            'standby_2_time' => ['required', 'date_format:H:i'],
-            'checkout_time' => ['required', 'date_format:H:i'],
+            ...array_fill_keys(array_values(Schedule::SESSIONS), ['required', 'date_format:H:i']),
         ];
     }
 
@@ -62,37 +57,13 @@ class StoreScheduleRequest extends FormRequest
 
     private function validateScheduleTimeline(Validator $validator): void
     {
-        $sequence = [
-            ['field' => 'checkin_time', 'allow_equal' => true],
-            ['field' => 'patrol_1_time', 'allow_equal' => true],
-            ['field' => 'standby_1_time', 'allow_equal' => false],
-            ['field' => 'patrol_2_time', 'allow_equal' => false],
-            ['field' => 'standby_2_time', 'allow_equal' => false],
-            ['field' => 'checkout_time', 'allow_equal' => false],
-        ];
+        $column = Schedule::firstOutOfOrderColumn($this->only(array_values(Schedule::SESSIONS)));
 
-        $previous = null;
-
-        foreach ($sequence as $index => $item) {
-            $value = $this->string($item['field'])->toString();
-
-            if ($value === '') {
-                return;
-            }
-
-            $current = Carbon::createFromFormat('Y-m-d H:i', '2000-01-01 '.$value);
-
-            if ($index === 0) {
-                $previous = $current;
-
-                continue;
-            }
-
-            while ($item['allow_equal'] ? $current->lt($previous) : $current->lte($previous)) {
-                $current->addDay();
-            }
-
-            $previous = $current;
+        if ($column) {
+            $validator->errors()->add(
+                $column,
+                'Jam '.Schedule::TIME_LABELS[$column].' tidak sesuai urutan. Urutannya: '.implode(', ', Schedule::TIME_LABELS).'.',
+            );
         }
     }
 }

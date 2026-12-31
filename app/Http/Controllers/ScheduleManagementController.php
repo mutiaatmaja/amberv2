@@ -33,12 +33,7 @@ class ScheduleManagementController extends Controller
 
     public function store(StoreScheduleRequest $request): RedirectResponse
     {
-        $data = $request->validated();
-        $data['patrol_a_time'] = $data['patrol_1_time'];
-        $data['patrol_b_time'] = $data['standby_1_time'];
-        $data['patrol_c_time'] = $data['patrol_2_time'];
-
-        Schedule::query()->create($data);
+        Schedule::query()->create($request->validated());
 
         return redirect()
             ->route('schedules.index')
@@ -68,12 +63,7 @@ class ScheduleManagementController extends Controller
 
     public function update(UpdateScheduleRequest $request, Schedule $schedule): RedirectResponse
     {
-        $data = $request->validated();
-        $data['patrol_a_time'] = $data['patrol_1_time'];
-        $data['patrol_b_time'] = $data['standby_1_time'];
-        $data['patrol_c_time'] = $data['patrol_2_time'];
-
-        $schedule->update($data);
+        $schedule->update($request->validated());
 
         return redirect()
             ->route('schedules.index')

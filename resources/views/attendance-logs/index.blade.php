@@ -53,7 +53,7 @@
                     <div>
                         <p class="font-semibold">{{ $selectedSatpam->name }}</p>
                         <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                            {{ \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth)->translatedFormat('F Y') }}
+                            {{ \Carbon\Carbon::createFromFormat('!Y-m', $selectedMonth)->translatedFormat('F Y') }}
                         </p>
                     </div>
                 </div>

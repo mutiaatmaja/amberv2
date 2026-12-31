@@ -16,7 +16,7 @@
                     <button type="submit"
                         class="inline-flex items-center justify-center rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
                         data-loading-text="Membuat set QR...">
-                        Generate Set QR (PDF 10 Lembar)
+                        Generate Set QR (PDF 13 Lembar)
                     </button>
                 </form>
             </div>

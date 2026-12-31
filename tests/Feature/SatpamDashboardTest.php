@@ -21,7 +21,7 @@ class SatpamDashboardTest extends TestCase
         $satpam = $this->seedSatpamUserWithSchedule();
 
         $todayPoint = $this->createPointForLog('CHECKIN', 'SATPAM-DASH-001');
-        $latePoint = $this->createPointForLog('PATROL_1', 'SATPAM-DASH-002');
+        $latePoint = $this->createPointForLog('PATROL_1_A', 'SATPAM-DASH-002');
 
         AttendanceLog::query()->create([
             'user_id' => $satpam->id,
@@ -42,9 +42,9 @@ class SatpamDashboardTest extends TestCase
             'user_id' => $satpam->id,
             'qr_set_id' => $latePoint->qr_set_id,
             'qr_set_point_id' => $latePoint->id,
-            'point_type' => 'PATROL_1',
+            'point_type' => 'PATROL_1_A',
             'token' => $latePoint->token,
-            'scanned_at' => today()->subDays(3)->setTime(9, 30),
+            'scanned_at' => today()->subDays(3)->setTime(10, 30),
             'status' => 'accepted',
             'reason' => null,
             'latitude' => -6.2,
@@ -157,13 +157,11 @@ class SatpamDashboardTest extends TestCase
             'user_id' => $satpam->id,
             'checkin_time' => '08:00',
             'checkout_time' => '17:00',
-            'patrol_1_time' => '09:00',
-            'standby_1_time' => '10:00',
-            'patrol_2_time' => '13:00',
-            'standby_2_time' => '14:00',
-            'patrol_a_time' => '09:00',
-            'patrol_b_time' => '10:00',
-            'patrol_c_time' => '11:00',
+            'standby_1_time' => '09:00',
+            'patrol_1_time' => '10:00',
+            'standby_2_time' => '13:00',
+            'patrol_2_time' => '14:00',
+            'standby_3_time' => '15:00',
         ]);
 
         return $satpam;

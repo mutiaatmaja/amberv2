@@ -59,13 +59,13 @@ class AttendanceCycleFlowTest extends TestCase
     public function test_patrol_requires_an_active_cycle(): void
     {
         $satpam = $this->createSatpamWithSchedule();
-        $point = $this->createPoint('PATROL_1');
+        $point = $this->createPoint('PATROL_1_A');
 
         Carbon::setTestNow('2026-05-25 09:10:00');
 
         $response = $this->actingAs($satpam)->post(route('attendance.store', [
             'token' => $point->token,
-            'pointType' => 'PATROL_1',
+            'pointType' => 'PATROL_1_A',
         ]), [
             'latitude' => -6.2,
             'longitude' => 106.8,
@@ -75,7 +75,7 @@ class AttendanceCycleFlowTest extends TestCase
         $response->assertSessionHas('toast.type', 'error');
         $this->assertDatabaseHas('attendance_logs', [
             'user_id' => $satpam->id,
-            'point_type' => 'PATROL_1',
+            'point_type' => 'PATROL_1_A',
             'status' => 'rejected',
             'reason' => 'no_active_cycle',
         ]);
@@ -86,14 +86,15 @@ class AttendanceCycleFlowTest extends TestCase
         $satpam = $this->createSatpamWithSchedule([
             'checkin_time' => '18:00',
             'checkout_time' => '04:00',
-            'patrol_1_time' => '23:00',
-            'standby_1_time' => '23:30',
-            'patrol_2_time' => '01:00',
-            'standby_2_time' => '01:30',
+            'standby_1_time' => '23:00',
+            'patrol_1_time' => '23:30',
+            'standby_2_time' => '01:00',
+            'patrol_2_time' => '01:30',
+            'standby_3_time' => '02:30',
         ]);
         $checkin = $this->createPoint('CHECKIN');
-        $standby = $this->createPoint('STANDBY_1');
-        $patrol = $this->createPoint('PATROL_1');
+        $standby = $this->createPoint('STANDBY');
+        $patrol = $this->createPoint('PATROL_1_A');
 
         AppSetting::current()->update([
             'early_tolerance_minutes' => 30,
@@ -112,10 +113,10 @@ class AttendanceCycleFlowTest extends TestCase
             'longitude' => 106.8,
         ]);
 
-        Carbon::setTestNow('2026-05-26 00:20:00');
+        Carbon::setTestNow('2026-05-25 23:10:00');
         $this->actingAs($satpam)->post(route('attendance.store', [
             'token' => $standby->token,
-            'pointType' => 'STANDBY_1',
+            'pointType' => 'STANDBY',
         ]), [
             'latitude' => -6.2,
             'longitude' => 106.8,
@@ -131,7 +132,7 @@ class AttendanceCycleFlowTest extends TestCase
         Carbon::setTestNow('2026-05-26 01:05:00');
         $response = $this->actingAs($satpam)->post(route('attendance.store', [
             'token' => $patrol->token,
-            'pointType' => 'PATROL_1',
+            'pointType' => 'PATROL_1_A',
         ]), [
             'latitude' => -6.2,
             'longitude' => 106.8,
@@ -141,7 +142,7 @@ class AttendanceCycleFlowTest extends TestCase
         $response->assertSessionHas('toast.type', 'error');
         $this->assertDatabaseHas('attendance_logs', [
             'user_id' => $satpam->id,
-            'point_type' => 'PATROL_1',
+            'point_type' => 'PATROL_1_A',
             'status' => 'rejected',
             'reason' => 'outside_window',
         ]);
@@ -289,13 +290,11 @@ class AttendanceCycleFlowTest extends TestCase
             'user_id' => $satpam->id,
             'checkin_time' => '08:00',
             'checkout_time' => '17:00',
-            'patrol_1_time' => '09:00',
-            'standby_1_time' => '10:00',
-            'patrol_2_time' => '13:00',
-            'standby_2_time' => '14:00',
-            'patrol_a_time' => '09:00',
-            'patrol_b_time' => '10:00',
-            'patrol_c_time' => '11:00',
+            'standby_1_time' => '09:00',
+            'patrol_1_time' => '10:00',
+            'standby_2_time' => '13:00',
+            'patrol_2_time' => '14:00',
+            'standby_3_time' => '15:00',
         ], $overrides));
 
         return $satpam;

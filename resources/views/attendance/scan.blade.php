@@ -101,6 +101,12 @@
 
         <section class="mt-4 rounded-3xl bg-white p-4 shadow-sm">
             <h2 class="font-heading text-base font-bold">Absensi Sesuai Jadwal</h2>
+            <div class="mt-2 flex flex-wrap gap-2">
+                @foreach ($patrolProgress as $patrol => $progress)
+                    <span
+                        class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{{ $patrol }}: {{ $progress }}</span>
+                @endforeach
+            </div>
             <div class="mt-3 overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50">

@@ -105,6 +105,15 @@
                     <p class="text-sm text-slate-500 dark:text-slate-400">{{ now()->translatedFormat('l, d F Y') }}</p>
                 </div>
 
+                @isset($patrolProgress)
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @foreach ($patrolProgress as $patrol => $progress)
+                            <span
+                                class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{{ $patrol }}: {{ $progress }}</span>
+                        @endforeach
+                    </div>
+                @endisset
+
                 <div class="mt-6 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950/40">

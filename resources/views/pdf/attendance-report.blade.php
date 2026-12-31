@@ -115,6 +115,31 @@
             color: #334155;
         }
 
+        table.daily {
+            table-layout: fixed;
+        }
+
+        table.daily th,
+        table.daily td {
+            padding: 4px 3px;
+            text-align: center;
+        }
+
+        table.daily th {
+            font-size: 8px;
+            letter-spacing: 0;
+        }
+
+        table.daily td {
+            font-size: 9px;
+        }
+
+        table.daily .time-cell {
+            min-width: 0;
+            padding: 3px 4px;
+            font-size: 8px;
+        }
+
         .time-cell {
             padding: 5px 7px;
             border-radius: 6px;
@@ -200,7 +225,7 @@
 
 
     <div class="section-title">Rekap Harian</div>
-    <table class="report">
+    <table class="report daily">
         <thead>
             <tr>
                 <th>Tanggal</th>
