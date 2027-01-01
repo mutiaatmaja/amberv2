@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateCleaningScheduleRequest extends FormRequest
@@ -17,26 +15,13 @@ class UpdateCleaningScheduleRequest extends FormRequest
     }
 
     /**
+     * Pemilik jadwal tidak divalidasi karena tidak boleh berpindah saat jam diubah.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        $cleaningSchedule = $this->route('cleaning_schedule');
-
         return [
-            'user_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id'),
-                Rule::unique('cleaning_schedules', 'user_id')->ignore($cleaningSchedule?->id),
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    $user = User::query()->with('roles')->find($value);
-
-                    if (! $user || ! $user->hasRole('kebersihan')) {
-                        $fail('Jadwal hanya dapat diberikan untuk pengguna dengan role Kebersihan.');
-                    }
-                },
-            ],
             'checkin_time' => ['required', 'date_format:H:i'],
             'break_in_time' => ['required', 'date_format:H:i'],
             'break_out_time' => ['required', 'date_format:H:i'],

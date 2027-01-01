@@ -18,16 +18,10 @@
                 @csrf
                 @method('PUT')
 
-                <div>
-                    <label for="user_id" class="mb-2 block text-sm font-medium">Kebersihan</label>
-                    <select id="user_id" name="user_id" required
-                        class="block w-full rounded-2xl border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-                        @foreach ($cleaningUsers as $cleaningUser)
-                            <option value="{{ $cleaningUser->id }}" @selected((string) old('user_id', $schedule->user_id) === (string) $cleaningUser->id)>
-                                {{ $cleaningUser->name }} ({{ $cleaningUser->email }})
-                            </option>
-                        @endforeach
-                    </select>
+                <div class="rounded-2xl bg-slate-50 px-4 py-3 dark:bg-slate-800/60">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Jadwal milik</p>
+                    <p class="mt-1 break-words text-sm font-semibold">{{ $schedule->user->name }}</p>
+                    <p class="break-all text-xs text-slate-500 dark:text-slate-400">{{ $schedule->user->email }}</p>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">

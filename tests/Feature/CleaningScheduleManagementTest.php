@@ -118,6 +118,50 @@ class CleaningScheduleManagementTest extends TestCase
         ]);
     }
 
+    public function test_updating_a_schedule_never_changes_its_owner(): void
+    {
+        [$admin, $owner] = $this->createAdminAndCleaner();
+        $other = User::factory()->create();
+        $other->addRole('kebersihan');
+        $times = ['checkin_time' => '07:00', 'break_in_time' => '12:00', 'break_out_time' => '13:00', 'checkout_time' => '16:00'];
+        $schedule = CleaningSchedule::query()->create(['user_id' => $owner->id, ...$times]);
+
+        $this->actingAs($admin)->get(route('cleaning-schedules.edit', $schedule))
+            ->assertOk()
+            ->assertSee($owner->email)
+            ->assertDontSee('name="user_id"', false)
+            ->assertDontSee($other->email);
+
+        $this->actingAs($admin)->put(route('cleaning-schedules.update', $schedule), [
+            'user_id' => $other->id,
+            ...$times,
+            'checkin_time' => '06:30',
+        ])->assertSessionHasNoErrors();
+
+        $schedule->refresh();
+        $this->assertSame($owner->id, (int) $schedule->user_id);
+        $this->assertSame('06:30', substr($schedule->checkin_time, 0, 5));
+    }
+
+    public function test_create_form_only_offers_staff_without_a_schedule(): void
+    {
+        [$admin, $scheduled] = $this->createAdminAndCleaner();
+        CleaningSchedule::query()->create(['user_id' => $scheduled->id, ...['checkin_time' => '07:00', 'break_in_time' => '12:00', 'break_out_time' => '13:00', 'checkout_time' => '16:00']]);
+
+        $this->actingAs($admin)->get(route('cleaning-schedules.create'))
+            ->assertOk()
+            ->assertSee('Tidak ada petugas kebersihan yang belum punya jadwal')
+            ->assertDontSee('name="user_id"', false);
+
+        $unscheduled = User::factory()->create();
+        $unscheduled->addRole('kebersihan');
+
+        $this->actingAs($admin)->get(route('cleaning-schedules.create'))
+            ->assertOk()
+            ->assertSee($unscheduled->email)
+            ->assertDontSee($scheduled->email);
+    }
+
     /**
      * @return array{0: User, 1: User}
      */

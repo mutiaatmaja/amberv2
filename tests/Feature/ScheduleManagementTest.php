@@ -227,6 +227,50 @@ class ScheduleManagementTest extends TestCase
             ->assertSee('name="patrol_2_time" type="time" value="14:00"', false);
     }
 
+    public function test_updating_a_schedule_never_changes_its_owner(): void
+    {
+        [$admin, $owner] = $this->createAdminAndSatpam();
+        $other = User::factory()->create();
+        $other->addRole('satpam');
+        $times = ['checkin_time' => '08:00', 'standby_1_time' => '09:00', 'patrol_1_time' => '10:00', 'standby_2_time' => '13:00', 'patrol_2_time' => '14:00', 'standby_3_time' => '15:00', 'checkout_time' => '17:00'];
+        $schedule = Schedule::query()->create(['user_id' => $owner->id, ...$times]);
+
+        $this->actingAs($admin)->get(route('schedules.edit', $schedule))
+            ->assertOk()
+            ->assertSee($owner->email)
+            ->assertDontSee('name="user_id"', false)
+            ->assertDontSee($other->email);
+
+        $this->actingAs($admin)->put(route('schedules.update', $schedule), [
+            'user_id' => $other->id,
+            ...$times,
+            'checkin_time' => '06:30',
+        ])->assertSessionHasNoErrors();
+
+        $schedule->refresh();
+        $this->assertSame($owner->id, (int) $schedule->user_id);
+        $this->assertSame('06:30', substr($schedule->checkin_time, 0, 5));
+    }
+
+    public function test_create_form_only_offers_staff_without_a_schedule(): void
+    {
+        [$admin, $scheduled] = $this->createAdminAndSatpam();
+        Schedule::query()->create(['user_id' => $scheduled->id, ...['checkin_time' => '08:00', 'standby_1_time' => '09:00', 'patrol_1_time' => '10:00', 'standby_2_time' => '13:00', 'patrol_2_time' => '14:00', 'standby_3_time' => '15:00', 'checkout_time' => '17:00']]);
+
+        $this->actingAs($admin)->get(route('schedules.create'))
+            ->assertOk()
+            ->assertSee('Tidak ada satpam yang belum punya jadwal')
+            ->assertDontSee('name="user_id"', false);
+
+        $unscheduled = User::factory()->create();
+        $unscheduled->addRole('satpam');
+
+        $this->actingAs($admin)->get(route('schedules.create'))
+            ->assertOk()
+            ->assertSee($unscheduled->email)
+            ->assertDontSee($scheduled->email);
+    }
+
     /**
      * @return array{0: User, 1: User}
      */

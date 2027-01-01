@@ -26,6 +26,7 @@ class ScheduleManagementController extends Controller
         return view('schedules.create', [
             'satpams' => User::query()
                 ->whereHas('roles', fn ($query) => $query->where('name', 'satpam'))
+                ->whereDoesntHave('schedule')
                 ->orderBy('name')
                 ->get(),
         ]);
@@ -54,10 +55,6 @@ class ScheduleManagementController extends Controller
     {
         return view('schedules.edit', [
             'schedule' => $schedule->load('user.roles'),
-            'satpams' => User::query()
-                ->whereHas('roles', fn ($query) => $query->where('name', 'satpam'))
-                ->orderBy('name')
-                ->get(),
         ]);
     }
 

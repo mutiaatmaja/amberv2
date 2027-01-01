@@ -26,6 +26,7 @@ class CleaningScheduleManagementController extends Controller
         return view('cleaning-schedules.create', [
             'cleaningUsers' => User::query()
                 ->whereHas('roles', fn ($query) => $query->where('name', 'kebersihan'))
+                ->whereDoesntHave('cleaningSchedule')
                 ->orderBy('name')
                 ->get(),
         ]);
@@ -54,10 +55,6 @@ class CleaningScheduleManagementController extends Controller
     {
         return view('cleaning-schedules.edit', [
             'schedule' => $cleaningSchedule->load('user.roles'),
-            'cleaningUsers' => User::query()
-                ->whereHas('roles', fn ($query) => $query->where('name', 'kebersihan'))
-                ->orderBy('name')
-                ->get(),
         ]);
     }
 

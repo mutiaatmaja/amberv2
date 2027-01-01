@@ -3,10 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Schedule;
-use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateScheduleRequest extends FormRequest
@@ -20,28 +18,13 @@ class UpdateScheduleRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Pemilik jadwal tidak divalidasi karena tidak boleh berpindah saat jam diubah.
      *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        $schedule = $this->route('schedule');
-
         return [
-            'user_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id'),
-                Rule::unique('schedules', 'user_id')->ignore($schedule?->id),
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    $user = User::query()->with('roles')->find($value);
-
-                    if (! $user || ! $user->hasRole('satpam')) {
-                        $fail('Jadwal hanya dapat diberikan untuk pengguna dengan role Satpam.');
-                    }
-                },
-            ],
             ...array_fill_keys(array_values(Schedule::SESSIONS), ['required', 'date_format:H:i']),
         ];
     }
